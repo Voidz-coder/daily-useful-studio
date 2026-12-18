@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SnapFrame &amp; Image Kit — Local Screenshot Studio &amp; Image Optimizer</title>
+  <style>
+    :root {
+      --bg: #FAF3E9;
+      --card: #F8F0E6;
+      --panel: #FBF7F1;
+      --elevated: #FFFFFF;
+      --hover: #F2E7D8;
+
+      --ink: #1D1B18;
+      --ink-2: #3A352F;
+      --muted: #6F6961;
+      --border: #DDD3C5;
+      --border-strong: #24201A;
+      --shadow-ink: #1D1B18;
+      --grid-dot: rgba(29, 27, 24, 0.13);
+
+      --sage-bg: #D8EED9; --sage-soft: #EAF7EB; --sage-ink: #225B33; --sage-border: #3E8E56;
+      --lavender-bg: #E6DDF7; --lavender-soft: #F3EEFC; --lavender-ink: #51368E; --lavender-border: #7B5FC2;
+      --amber-bg: #F9E8C4; --amber-soft: #FDF4E1; --amber-ink: #82530C; --amber-border: #C48B28;
+      --sky-bg: #D7E8F7; --sky-soft: #ECF5FC; --sky-ink: #1F527E; --sky-border: #4A89BD;
+      --coral-bg: #FADBD8; --coral-soft: #FDF0EE; --coral-ink: #8F2526; --coral-border: #CE5350;
+
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+      --radius-card: 12px;
+      --radius-btn: 8px;
+      --radius-pill: 9999px;
+
+      --shadow-xs: 1.5px 2px 0px var(--shadow-ink);
+      --shadow-sm: 2.5px 3px 0px var(--shadow-ink);
+      --shadow-md: 4px 4px 0px var(--shadow-ink);
+      --ease-snap: cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+
+    [data-theme="dark"] {
+      --bg: #1A1816;
+      --card: #221F1C;
+      --panel: #272320;
+      --elevated: #2F2A26;
+      --hover: #36302B;
+
+      --ink: #F3ECE1;
+      --ink-2: #CFC6B8;
+      --muted: #9A9184;
+      --border: #3A352F;
+      --border-strong: #DED6C8;
+      --shadow-ink: #090807;
+      --grid-dot: rgba(243, 236, 225, 0.12);
+
+      --sage-bg: #223626; --sage-soft: #1C2B1F; --sage-ink: #8CD69A; --sage-border: #4D8F5A;
+      --lavender-bg: #2E2542; --lavender-soft: #251E36; --lavender-ink: #C6B2F7; --lavender-border: #765BB8;
+      --amber-bg: #3A2D16; --amber-soft: #2E2412; --amber-ink: #F2C46D; --amber-border: #B3812A;
+      --sky-bg: #1D2F40; --sky-soft: #172533; --sky-ink: #84C1F2; --sky-border: #447EB0;
+      --coral-bg: #3D1F20; --coral-soft: #301819; --coral-ink: #F58F8B; --coral-border: #B54B48;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 200ms ease, color 200ms ease;
+    }
+
+    /* TOPBAR */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      height: 58px;
+      background: var(--card);
+      border-bottom: 1.5px solid var(--border-strong);
+      padding: 0 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .brand { display: flex; align-items: center; gap: 0.55rem; }
+    .brand-name { font-weight: 800; font-size: 1rem; letter-spacing: -0.02em; white-space: nowrap; }
+    .brand-pill {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 0.12rem 0.5rem;
+      border-radius: var(--radius-pill);
+      background: var(--sage-bg);
+      color: var(--sage-ink);
+      border: 1px solid var(--border-strong);
+      white-space: nowrap;
+    }
+
+    .mode-tabs {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      background: var(--bg);
+      padding: 0.22rem;
+      border-radius: var(--radius-pill);
+      border: 1.5px solid var(--border);
+    }
+
+    .mode-tab {
+      appearance: none;
+      border: 1.5px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 0.3rem 0.78rem;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+    }
+    .mode-tab:hover { color: var(--ink); }
+    .mode-tab.active {
+      background: var(--sage-bg);
+      color: var(--sage-ink);
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-xs);
+    }
+
+    .topbar-right { display: flex; align-items: center; gap: 0.45rem; }
+
+    .btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 0.42rem 0.78rem;
+      border-radius: var(--radius-btn);
+      border: 1.5px solid var(--border-strong);
+      background: var(--elevated);
+      color: var(--ink);
+      box-shadow: var(--shadow-xs);
+      cursor: pointer;
+      transition: transform 120ms var(--ease-snap), box-shadow 120ms var(--ease-snap);
+      white-space: nowrap;
+    }
+    .btn:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: var(--shadow-sm); }
+    .btn:active:not(:disabled) { transform: translate(1.5px, 1.5px); box-shadow: 0 0 0 var(--shadow-ink); }
+    .btn--sm { padding: 0.28rem 0.56rem; font-size: 11.5px; }
+    .btn--primary { background: var(--sage-bg); color: var(--sage-ink); }
+    .btn--amber { background: var(--amber-bg); color: var(--amber-ink); }
+    .btn--sky { background: var(--sky-bg); color: var(--sky-ink); }
+    .btn--lavender { background: var(--lavender-bg); color: var(--lavender-ink); }
+    .btn--coral { background: var(--coral-bg); color: var(--coral-ink); }
+
+    .kbd {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 0.08rem 0.35rem;
+      border-radius: 4px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--ink-2);
+    }
+
+    /* MAIN 2-COLUMN WORKSPACE */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.42fr) 330px;
+      min-height: calc(100vh - 58px);
+    }
+
+    .stage-col {
+      padding: 1.15rem 1.3rem 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      min-width: 0;
+    }
+
+    /* UNIVERSAL DROP ZONE BAR */
+    .drop-bar {
+      background: var(--panel);
+      border: 1.8px dashed var(--border-strong);
+      border-radius: var(--radius-card);
+      padding: 0.72rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      transition: background 140ms ease, border-color 140ms ease;
+    }
+    .drop-bar.dragover {
+      background: var(--sage-soft);
+      border-style: solid;
+      border-color: var(--sage-border);
+    }
+    .drop-left { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
+    .drop-title { font-weight: 700; font-size: 13.5px; }
+    .drop-sub { font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+
+    /* TELEMETRY METRICS */
+    .metrics-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.55rem;
+    }
+
+    .metric-card {
+      background: var(--panel);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 0.5rem 0.68rem;
+      box-shadow: var(--shadow-xs);
+    }
+    .metric-label { font-family: var(--font-mono); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    .metric-val { font-family: var(--font-mono); font-size: 0.98rem; font-weight: 800; margin-top: 0.1rem; }
+    .metric-val.ok { color: var(--sage-ink); }
+    .metric-val.warn { color: var(--amber-ink); }
+    .metric-val.info { color: var(--sky-ink); }
+
+    /* PREVIEW CANVAS CARD */
+    .canvas-card {
+      background: var(--panel);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .canvas-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.52rem 0.85rem;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .preview-stage {
+      min-height: 410px;
+      padding: 1.15rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-image: radial-gradient(var(--grid-dot) 1.2px, transparent 1.2px);
+      background-size: 18px 18px;
+      overflow: hidden;
+    }
+
+    .preview-stage canvas {
+      max-width: 100%;
+      max-height: 440px;
+      width: auto;
+      height: auto;
+      border-radius: 8px;
+      border: 1.25px solid var(--border);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+    }
+
+    .canvas-foot {
+      padding: 0.48rem 0.85rem;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    /* RIGHT CONTROLS PANEL */
+    .controls-col {
+      background: var(--card);
+      border-left: 1.5px solid var(--border);
+      padding: 1.1rem 1rem 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      height: calc(100vh - 58px);
+      position: sticky;
+      top: 58px;
+      overflow-y: auto;
+    }
+
+    .box-card {
+      background: var(--panel);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 0.9rem 0.95rem;
+      box-shadow: var(--shadow-xs);
+      display: flex;
+      flex-direction: column;
+      gap: 0.72rem;
+    }
+    .box-card.hidden { display: none; }
+
+    .panel-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--muted);
+    }
+
+    .param-row { display: flex; flex-direction: column; gap: 0.25rem; }
+    .param-head { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; }
+    .param-row input[type="range"] { width: 100%; accent-color: var(--border-strong); cursor: pointer; }
+
+    .swatch-row { display: flex; gap: 0.42rem; flex-wrap: wrap; }
+    .bg-swatch {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      border: 1.6px solid var(--border-strong);
+      cursor: pointer;
+      transition: transform 120ms ease;
+    }
+    .bg-swatch.active { transform: scale(1.14); box-shadow: 0 0 0 2px var(--panel), 0 0 0 3.8px var(--border-strong); }
+
+    .num-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+    .num-input {
+      width: 100%;
+      padding: 0.38rem 0.55rem;
+      border-radius: 7px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--elevated);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .chip-wrap { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+
+    .callout {
+      border: 1.5px solid var(--border-strong);
+      border-radius: 9px;
+      padding: 0.65rem 0.78rem;
+      font-size: 12px;
+      background: var(--sage-soft);
+      border-left: 5px solid var(--sage-border);
+    }
+
+    /* CTRL+K MODAL & TOAST */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 100;
+      background: rgba(15, 13, 10, 0.55);
+      display: flex; align-items: flex-start; justify-content: center;
+      padding: 9vh 1rem 1rem;
+    }
+    .modal-backdrop.hidden { display: none; }
+    .modal-box {
+      width: 100%; max-width: 500px;
+      background: var(--panel); border: 2px solid var(--border-strong);
+      border-radius: var(--radius-card); box-shadow: 6px 6px 0 var(--shadow-ink);
+      overflow: hidden;
+    }
+    .modal-input-wrap { padding: 0.72rem 0.9rem; border-bottom: 1.5px solid var(--border); display: flex; align-items: center; gap: 0.5rem; }
+    .modal-input { width: 100%; border: 0; outline: 0; background: transparent; color: var(--ink); font-family: var(--font-mono); font-size: 13px; }
+    .modal-results { max-height: 290px; overflow-y: auto; padding: 0.45rem; }
+    .search-row {
+      width: 100%; appearance: none; border: 1.5px solid transparent; background: transparent; color: var(--ink);
+      padding: 0.5rem 0.68rem; border-radius: 8px; display: flex; justify-content: space-between;
+      cursor: pointer; font-family: var(--font-mono); font-size: 12px; text-align: left;
+    }
+    .search-row:hover, .search-row.focused { background: var(--sage-bg); color: var(--sage-ink); border-color: var(--border-strong); }
+
+    .toast {
+      position: fixed; bottom: 1.2rem; right: 1.2rem; z-index: 120;
+      background: var(--ink); color: var(--bg);
+      border: 1.5px solid var(--border-strong); box-shadow: var(--shadow-sm);
+      padding: 0.5rem 0.9rem; border-radius: 8px;
+      font-family: var(--font-mono); font-size: 12px; font-weight: 700;
+      opacity: 0; transform: translateY(8px); pointer-events: none;
+      transition: opacity 160ms ease, transform 160ms ease;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 960px) {
+      .workspace { grid-template-columns: 1fr; }
+      .controls-col { position: static; height: auto; border-left: 0; border-top: 1.5px solid var(--border); }
+      .metrics-strip { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 600px) { .brand-pill { display: none; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg width="24" height="24" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+        <rect x="3" y="4" width="22" height="20" rx="4" fill="var(--amber-bg)" stroke="var(--border-strong)" stroke-width="1.8"/>
+        <circle cx="9.5" cy="10.5" r="2.2" fill="var(--coral-border)"/>
+        <path d="M 4,21 L 11,14 L 16,19 L 20,15 L 24,21 Z" fill="var(--sage-bg)" stroke="var(--border-strong)" stroke-width="1.4" stroke-linejoin="round"/>
+      </svg>
+      <span class="brand-name">SnapFrame &amp; Image Kit</span>
+      <span class="brand-pill">100% Local · Zero Upload</span>
+    </div>
+
+    <div class="mode-tabs" role="tablist">
+      <button class="mode-tab active" data-mode="frame" role="tab">Screenshot Studio</button>
+      <button class="mode-tab" data-mode="compress" role="tab">Compress &amp; Convert</button>
+      <button class="mode-tab" data-mode="resize" role="tab">Resize &amp; Crop</button>
+    </div>
+
+    <div class="topbar-right">
+      <button class="btn btn--sm" id="searchBtn">⌕ <span class="kbd">Ctrl K</span></button>
+      <button class="btn btn--sm" id="themeToggle" aria-label="Toggle theme"><span id="themeIcon">☾</span></button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <!-- LEFT/CENTER LIVE CANVAS STAGE -->
+    <main class="stage-col">
+      <!-- Universal Drop / Paste Bar -->
+      <div class="drop-bar" id="dropZone">
+        <div class="drop-left">
+          <span style="font-size:1.35rem;">🖼</span>
+          <div>
+            <div class="drop-title" id="fileNameLbl">Sample Screenshot Loaded (Ready to Edit)</div>
+            <div class="drop-sub">Drop any PNG/JPG/WebP here, click Choose File, or press Ctrl+V to paste from clipboard</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+          <input type="file" id="fileInput" accept="image/*" style="display:none;" />
+          <button class="btn btn--sm btn--sky" id="chooseFileBtn">↑ Choose Image</button>
+          <button class="btn btn--sm" id="loadSampleBtn">↻ Sample</button>
+        </div>
+      </div>
+
+      <!-- 4-Card Live File Telemetry -->
+      <div class="metrics-strip">
+        <div class="metric-card">
+          <div class="metric-label">OUTPUT SIZE</div>
+          <div class="metric-val info" id="mDims">1120 × 720 px</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">EST. FILE WEIGHT</div>
+          <div class="metric-val ok" id="mOutSize">— KB</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">SIZE SAVINGS</div>
+          <div class="metric-val ok" id="mSaved">0%</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">FORMAT</div>
+          <div class="metric-val warn" id="mFmt">PNG</div>
+        </div>
+      </div>
+
+      <!-- Live 2D Output Canvas -->
+      <section class="canvas-card">
+        <div class="canvas-toolbar">
+          <div style="font-family:var(--font-mono);font-size:11.5px;font-weight:700;" id="stageModeLabel">Screenshot Studio · Live Mockup Preview</div>
+          <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+            <button class="btn btn--sm btn--lavender" id="copyImgBtn">⧉ Copy Image</button>
+            <button class="btn btn--sm btn--primary" id="downloadBtn">↓ Download PNG</button>
+          </div>
+        </div>
+
+        <div class="preview-stage">
+          <canvas id="outCanvas"></canvas>
+        </div>
+
+        <div class="canvas-foot">
+          <span>Processed 100% locally in your browser · Files never leave your device</span>
+          <span id="origMetaLbl">Source: 880 × 520 px</span>
+        </div>
+      </section>
+    </main>
+
+    <!-- RIGHT CONTEXTUAL TOOL CONTROLS -->
+    <aside class="controls-col">
+      <!-- PANEL A: SCREENSHOT STUDIO CONTROLS -->
+      <div class="box-card" id="panelFrame">
+        <div class="panel-label">Frame Backdrop</div>
+        <div class="swatch-row" id="bgSwatches"></div>
+
+        <div class="panel-label" style="margin-top:0.2rem;">Window Style</div>
+        <div class="chip-wrap" id="chromeChips">
+          <button class="btn btn--sm btn--primary" data-chrome="mac">macOS Dots</button>
+          <button class="btn btn--sm" data-chrome="brutal">Paper Ink</button>
+          <button class="btn btn--sm" data-chrome="none">Clean</button>
+        </div>
+
+        <div class="param-row">
+          <div class="param-head"><span>Padding</span><span id="lblPad">56 px</span></div>
+          <input type="range" min="0" max="120" step="4" value="56" id="inPad" />
+        </div>
+        <div class="param-row">
+          <div class="param-head"><span>Corner Radius</span><span id="lblRad">16 px</span></div>
+          <input type="range" min="0" max="32" step="2" value="16" id="inRad" />
+        </div>
+        <div class="param-row">
+          <div class="param-head"><span>Drop Shadow</span><span id="lblShad">28 px</span></div>
+          <input type="range" min="0" max="50" step="2" value="28" id="inShad" />
+        </div>
+      </div>
+
+      <!-- PANEL B: COMPRESS & CONVERT CONTROLS -->
+      <div class="box-card hidden" id="panelCompress">
+        <div class="panel-label">Output Format</div>
+        <div class="chip-wrap" id="fmtChips">
+          <button class="btn btn--sm btn--primary" data-fmt="image/webp">WebP (Smallest)</button>
+          <button class="btn btn--sm" data-fmt="image/jpeg">JPEG</button>
+          <button class="btn btn--sm" data-fmt="image/png">PNG (Lossless)</button>
+        </div>
+
+        <div class="param-row">
+          <div class="param-head"><span>Quality</span><span id="lblQual">82%</span></div>
+          <input type="range" min="15" max="100" step="1" value="82" id="inQual" />
+        </div>
+
+        <div class="panel-label">Quick Compression Presets</div>
+        <div class="chip-wrap">
+          <button class="btn btn--sm btn--amber" data-qpreset="60">Portal Upload (&lt;150 KB)</button>
+          <button class="btn btn--sm btn--sky" data-qpreset="82">Balanced Web (82%)</button>
+          <button class="btn btn--sm" data-qpreset="95">High Fidelity (95%)</button>
+        </div>
+      </div>
+
+      <!-- PANEL C: RESIZE & CROP CONTROLS -->
+      <div class="box-card hidden" id="panelResize">
+        <div class="panel-label">Exact Pixel Dimensions</div>
+        <div class="num-grid">
+          <div>
+            <div style="font-family:var(--font-mono);font-size:10px;color:var(--muted);margin-bottom:3px;">WIDTH (PX)</div>
+            <input type="number" class="num-input" id="inW" value="1200" min="64" max="3840" />
+          </div>
+          <div>
+            <div style="font-family:var(--font-mono);font-size:10px;color:var(--muted);margin-bottom:3px;">HEIGHT (PX)</div>
+            <input type="number" class="num-input" id="inH" value="630" min="64" max="3840" />
+          </div>
+        </div>
+
+        <div class="chip-wrap">
+          <button class="btn btn--sm btn--primary" id="lockRatioBtn">🔒 Aspect Lock: ON</button>
+          <button class="btn btn--sm" id="rotImgBtn">↻ Rotate 90°</button>
+        </div>
+
+        <div class="panel-label">One-Click Platform Presets</div>
+        <div class="chip-wrap" id="dimPresets">
+          <button class="btn btn--sm" data-dim="1200x630">OG / Link 1200×630</button>
+          <button class="btn btn--sm" data-dim="1080x1080">Square 1080×1080</button>
+          <button class="btn btn--sm" data-dim="1920x1080">HD 1920×1080</button>
+          <button class="btn btn--sm" data-dim="800x600">Portal 800×600</button>
+        </div>
+      </div>
+
+      <!-- SHARED QUICK ADJUSTMENTS -->
+      <div class="box-card">
+        <div class="panel-label">Quick Image Polish</div>
+        <div class="param-row">
+          <div class="param-head"><span>Brightness</span><span id="lblBri">100%</span></div>
+          <input type="range" min="60" max="140" step="2" value="100" id="inBri" />
+        </div>
+        <div class="param-row">
+          <div class="param-head"><span>Contrast</span><span id="lblCon">100%</span></div>
+          <input type="range" min="60" max="150" step="2" value="100" id="inCon" />
+        </div>
+        <button class="btn btn--sm" id="resetPolishBtn">↻ Reset Adjustments</button>
+      </div>
+
+      <div class="callout">
+        <div style="font-family:var(--font-mono);font-size:10px;font-weight:800;text-transform:uppercase;color:var(--sage-ink);margin-bottom:2px;">✦ Pro Tip</div>
+        <div>Press <strong>Ctrl+V</strong> anywhere on the page to paste a screenshot directly from your clipboard, style it, and hit <strong>Download</strong>.</div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- CTRL+K COMMAND PALETTE -->
+  <div class="modal-backdrop hidden" id="searchModal" role="dialog" aria-modal="true" aria-label="Quick command palette">
+    <div class="modal-box">
+      <div class="modal-input-wrap">
+        <span>⌕</span>
+        <input type="text" class="modal-input" id="searchInput" placeholder="Switch tool, apply preset, or download..." autocomplete="off" />
+        <span class="kbd">ESC</span>
+      </div>
+      <div class="modal-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">Done!</div>
+
+  <script>
+    (function () {
+      const BACKDROPS = [
+        { id: 'warm', name: 'Warm Paper', type: 'grad', stops: ['#F6E6CE', '#EBD4B4'] },
+        { id: 'sage', name: 'Sage Mist', type: 'grad', stops: ['#D7EED8', '#A5D6AD'] },
+        { id: 'sky', name: 'Ocean Pastel', type: 'grad', stops: ['#D4E8FA', '#8EC1EC'] },
+        { id: 'sunset', name: 'Peach Amber', type: 'grad', stops: ['#FCE1C7', '#F2AD9B'] },
+        { id: 'lavender', name: 'Soft Violet', type: 'grad', stops: ['#E7DDF9', '#B9A3EB'] },
+        { id: 'charcoal', name: 'Espresso Dark', type: 'grad', stops: ['#2D2823', '#191613'] }
+      ];
+
+      const state = {
+        mode: 'frame', // frame | compress | resize
+        theme: 'light',
+        img: null,
+        origBytes: 0,
+        fileName: 'sample-code-card.png',
+        // Frame settings
+        bgId: 'warm',
+        chrome: 'mac', // mac | brutal | none
+        pad: 56,
+        radius: 16,
+        shadow: 28,
+        // Compress settings
+        mime: 'image/png',
+        quality: 0.82,
+        // Resize settings
+        outW: 1200,
+        outH: 630,
+        lockRatio: true,
+        rotDeg: 0,
+        // Polish
+        brightness: 100,
+        contrast: 100
+      };
+
+      const canvas = document.getElementById('outCanvas');
+      const ctx = canvas.getContext('2d');
+      const toastEl = document.getElementById('toast');
+      let toastTimer = null;
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1800);
+      }
+
+      try {
+        const saved = JSON.parse(localStorage.getItem('snapframe_v1') || 'null');
+        if (saved && saved.theme) state.theme = saved.theme;
+      } catch (e) {}
+
+      /* Generate a crisp, realistic sample screenshot canvas on load so the app works immediately */
+      function buildSampleImage() {
+        const c = document.createElement('canvas');
+        c.width = 880;
+        c.height = 520;
+        const g = c.getContext('2d');
+        g.fillStyle = '#1E1B18';
+        g.fillRect(0, 0, c.width, c.height);
+
+        // Header bar
+        g.fillStyle = '#2A2520';
+        g.fillRect(0, 0, c.width, 46);
+        g.fillStyle = '#B8AFA2';
+        g.font = '700 15px monospace';
+        g.fillText('binary_search.py  —  O(log n) Visual Trace', 24, 29);
+
+        // Clean syntax-highlighted code lines
+        const lines = [
+          ['def ', '#C6B2F7', 'binary_search(arr, target):', '#F3ECE1'],
+          ['    low, high = ', '#F3ECE1', '0, len(arr) - 1', '#F2C46D'],
+          ['    while ', '#C6B2F7', 'low <= high:', '#F3ECE1'],
+          ['        mid = (low + high) // ', '#F3ECE1', '2', '#84C1F2'],
+          ['        if ', '#C6B2F7', 'arr[mid] == target:', '#F3ECE1'],
+          ['            return ', '#8CD69A', 'mid   # Found in O(log n)', '#8CD69A'],
+          ['        elif ', '#C6B2F7', 'arr[mid] < target:', '#F3ECE1'],
+          ['            low = mid + ', '#F3ECE1', '1', '#F2C46D'],
+          ['        else:', '#C6B2F7', ' high = mid - 1', '#F3ECE1']
+        ];
+        g.font = '600 18px monospace';
+        lines.forEach((ln, i) => {
+          const y = 98 + i * 38;
+          g.fillStyle = '#6A6258';
+          g.fillText(String(i + 1).padStart(2, ' '), 24, y);
+          g.fillStyle = ln[1];
+          g.fillText(ln[0], 68, y);
+          const w1 = g.measureText(ln[0]).width;
+          g.fillStyle = ln[3];
+          g.fillText(ln[2], 68 + w1, y);
+        });
+
+        // Bottom metric pill inside sample
+        g.fillStyle = '#223626';
+        g.fillRect(68, 444, 340, 38);
+        g.strokeStyle = '#8CD69A';
+        g.lineWidth = 1.5;
+        g.strokeRect(68, 444, 340, 38);
+        g.fillStyle = '#8CD69A';
+        g.font = '700 14px monospace';
+        g.fillText('✓ 1,000,000 items -> 20 steps max', 86, 468);
+
+        const img = new Image();
+        img.onload = () => {
+          state.img = img;
+          state.origBytes = 148000;
+          state.fileName = 'binary-search-demo.png';
+          state.outW = img.width;
+          state.outH = img.height;
+          document.getElementById('inW').value = img.width;
+          document.getElementById('inH').value = img.height;
+          document.getElementById('fileNameLbl').textContent = state.fileName + ' (Sample)';
+          renderCanvas();
+        };
+        img.src = c.toDataURL('image/png');
+      }
+
+      function loadUserImage(file) {
+        if (!file || !file.type.startsWith('image/')) { showToast('Please choose an image file'); return; }
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const img = new Image();
+          img.onload = () => {
+            state.img = img;
+            state.origBytes = file.size || 120000;
+            state.fileName = file.name || 'pasted-image.png';
+            state.rotDeg = 0;
+            state.outW = img.width;
+            state.outH = img.height;
+            document.getElementById('inW').value = img.width;
+            document.getElementById('inH').value = img.height;
+            document.getElementById('fileNameLbl').textContent = state.fileName;
+            renderCanvas();
+            showToast('Loaded ' + state.fileName);
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function roundRectPath(c, x, y, w, h, r) {
+        const rr = Math.min(r, w / 2, h / 2);
+        c.beginPath();
+        c.moveTo(x + rr, y);
+        c.arcTo(x + w, y, x + w, y + h, rr);
+        c.arcTo(x + w, y + h, x, y + h, rr);
+        c.arcTo(x, y + h, x, y, rr);
+        c.arcTo(x, y, x + w, y, rr);
+        c.closePath();
+      }
+
+      function renderCanvas() {
+        if (!state.img) return;
+        const img = state.img;
+        const rotSwap = state.rotDeg % 180 !== 0;
+        const srcW = rotSwap ? img.height : img.width;
+        const srcH = rotSwap ? img.width : img.height;
+
+        document.getElementById('origMetaLbl').textContent = `Source: ${img.width} × ${img.height} px (${(state.origBytes / 1024).toFixed(1)} KB)`;
+
+        let w = srcW, h = srcH;
+        const chromeH = (state.mode === 'frame' && state.chrome === 'mac') ? 34 : 0;
+        const pad = state.mode === 'frame' ? state.pad : 0;
+
+        if (state.mode === 'resize') {
+          w = Math.max(64, Math.min(3840, state.outW || srcW));
+          h = Math.max(64, Math.min(3840, state.outH || srcH));
+          canvas.width = w;
+          canvas.height = h;
+        } else {
+          canvas.width = srcW + pad * 2;
+          canvas.height = srcH + chromeH + pad * 2;
+        }
+
+        ctx.save();
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        if (state.mode === 'frame') {
+          // Backdrop gradient
+          const bd = BACKDROPS.find(b => b.id === state.bgId) || BACKDROPS[0];
+          const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+          grad.addColorStop(0, bd.stops[0]);
+          grad.addColorStop(1, bd.stops[1]);
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+          const bx = pad, by = pad, bw = srcW, bh = srcH + chromeH;
+
+          // Neo-brutalist offset shadow OR soft elevation shadow
+          if (state.chrome === 'brutal') {
+            ctx.fillStyle = '#1D1B18';
+            roundRectPath(ctx, bx + 8, by + 8, bw, bh, state.radius);
+            ctx.fill();
+          } else if (state.shadow > 0) {
+            ctx.save();
+            ctx.shadowColor = 'rgba(20, 16, 12, 0.28)';
+            ctx.shadowBlur = state.shadow * 1.4;
+            ctx.shadowOffsetY = Math.round(state.shadow * 0.45);
+            ctx.fillStyle = '#1E1B18';
+            roundRectPath(ctx, bx, by, bw, bh, state.radius);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // Clip rounded window frame
+          ctx.save();
+          roundRectPath(ctx, bx, by, bw, bh, state.radius);
+          ctx.clip();
+
+          if (chromeH > 0) {
+            ctx.fillStyle = '#2B2622';
+            ctx.fillRect(bx, by, bw, chromeH);
+            const dots = ['#EE6A5F', '#F4BF4F', '#61C554'];
+            dots.forEach((col, i) => {
+              ctx.beginPath();
+              ctx.arc(bx + 18 + i * 18, by + chromeH / 2, 5.5, 0, Math.PI * 2);
+              ctx.fillStyle = col;
+              ctx.fill();
+            });
+          }
+
+          ctx.filter = `brightness(${state.brightness}%) contrast(${state.contrast}%)`;
+          ctx.drawImage(img, bx, by + chromeH, srcW, srcH);
+          ctx.restore();
+
+          if (state.chrome === 'brutal') {
+            ctx.strokeStyle = '#1D1B18';
+            ctx.lineWidth = 3;
+            roundRectPath(ctx, bx, by, bw, bh, state.radius);
+            ctx.stroke();
+          }
+        } else {
+          // Compress or Resize mode: direct clean image draw (supporting rotation + cover/fit)
+          ctx.filter = `brightness(${state.brightness}%) contrast(${state.contrast}%)`;
+          ctx.translate(canvas.width / 2, canvas.height / 2);
+          ctx.rotate((state.rotDeg * Math.PI) / 180);
+          const drawW = rotSwap ? canvas.height : canvas.width;
+          const drawH = rotSwap ? canvas.width : canvas.height;
+          ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+        }
+        ctx.restore();
+
+        // Compute live estimated output weight
+        const activeMime = state.mode === 'compress' ? state.mime : 'image/png';
+        const dataUrl = canvas.toDataURL(activeMime, state.quality);
+        const estBytes = Math.round((dataUrl.length - dataUrl.indexOf(',') - 1) * 0.75);
+        const savedPct = Math.round((1 - estBytes / Math.max(1, state.origBytes)) * 100);
+        const ext = activeMime.split('/')[1].toUpperCase();
+
+        document.getElementById('mDims').textContent = `${canvas.width} × ${canvas.height} px`;
+        document.getElementById('mOutSize').textContent = `${(estBytes / 1024).toFixed(1)} KB`;
+        document.getElementById('mSaved').textContent = savedPct >= 0 ? `−${savedPct}%` : `+${Math.abs(savedPct)}%`;
+        document.getElementById('mSaved').className = 'metric-val ' + (savedPct >= 0 ? 'ok' : 'warn');
+        document.getElementById('mFmt').textContent = ext;
+        document.getElementById('downloadBtn').textContent = `↓ Download ${ext}`;
+      }
+
+      function setMode(mode) {
+        state.mode = mode;
+        document.querySelectorAll('.mode-tab').forEach(t => t.classList.toggle('active', t.getAttribute('data-mode') === mode));
+        document.getElementById('panelFrame').classList.toggle('hidden', mode !== 'frame');
+        document.getElementById('panelCompress').classList.toggle('hidden', mode !== 'compress');
+        document.getElementById('panelResize').classList.toggle('hidden', mode !== 'resize');
+        const labels = {
+          frame: 'Screenshot Studio · Live Mockup Preview',
+          compress: 'Compress & Convert · Real-Time Size Estimator',
+          resize: 'Resize & Crop · Exact Pixel Output'
+        };
+        document.getElementById('stageModeLabel').textContent = labels[mode];
+        if (mode === 'compress' && state.mime === 'image/png') {
+          state.mime = 'image/webp';
+          updateFmtButtons();
+        }
+        renderCanvas();
+      }
+
+      function updateFmtButtons() {
+        document.querySelectorAll('#fmtChips [data-fmt]').forEach(b => {
+          b.className = 'btn btn--sm ' + (b.getAttribute('data-fmt') === state.mime ? 'btn--primary' : '');
+        });
+      }
+
+      /* RENDER SWATCHES */
+      document.getElementById('bgSwatches').innerHTML = BACKDROPS.map(b => `
+        <button type="button" class="bg-swatch ${b.id === state.bgId ? 'active' : ''}" data-bg="${b.id}" title="${b.name}"
+                style="background: linear-gradient(135deg, ${b.stops[0]}, ${b.stops[1]});"></button>
+      `).join('');
+      document.querySelectorAll('#bgSwatches [data-bg]').forEach(b => {
+        b.addEventListener('click', () => {
+          state.bgId = b.getAttribute('data-bg');
+          document.querySelectorAll('#bgSwatches .bg-swatch').forEach(x => x.classList.toggle('active', x === b));
+          renderCanvas();
+        });
+      });
+
+      /* WIRE EVENTS */
+      document.querySelectorAll('.mode-tab').forEach(t => t.addEventListener('click', () => setMode(t.getAttribute('data-mode'))));
+
+      document.querySelectorAll('#chromeChips [data-chrome]').forEach(b => {
+        b.addEventListener('click', () => {
+          state.chrome = b.getAttribute('data-chrome');
+          document.querySelectorAll('#chromeChips [data-chrome]').forEach(x => x.className = 'btn btn--sm ' + (x === b ? 'btn--primary' : ''));
+          renderCanvas();
+        });
+      });
+
+      document.getElementById('inPad').addEventListener('input', e => { state.pad = +e.target.value; document.getElementById('lblPad').textContent = state.pad + ' px'; renderCanvas(); });
+      document.getElementById('inRad').addEventListener('input', e => { state.radius = +e.target.value; document.getElementById('lblRad').textContent = state.radius + ' px'; renderCanvas(); });
+      document.getElementById('inShad').addEventListener('input', e => { state.shadow = +e.target.value; document.getElementById('lblShad').textContent = state.shadow + ' px'; renderCanvas(); });
+
+      document.querySelectorAll('#fmtChips [data-fmt]').forEach(b => {
+        b.addEventListener('click', () => { state.mime = b.getAttribute('data-fmt'); updateFmtButtons(); renderCanvas(); });
+      });
+      document.getElementById('inQual').addEventListener('input', e => { state.quality = +e.target.value / 100; document.getElementById('lblQual').textContent = e.target.value + '%'; renderCanvas(); });
+      document.querySelectorAll('[data-qpreset]').forEach(b => {
+        b.addEventListener('click', () => {
+          const q = +b.getAttribute('data-qpreset');
+          state.quality = q / 100;
+          document.getElementById('inQual').value = q;
+          document.getElementById('lblQual').textContent = q + '%';
+          renderCanvas();
+        });
+      });
+
+      document.getElementById('inW').addEventListener('input', e => {
+        state.outW = +e.target.value || 100;
+        if (state.lockRatio && state.img) {
+          state.outH = Math.round(state.outW * (state.img.height / state.img.width));
+          document.getElementById('inH').value = state.outH;
+        }
+        renderCanvas();
+      });
+      document.getElementById('inH').addEventListener('input', e => {
+        state.outH = +e.target.value || 100;
+        if (state.lockRatio && state.img) {
+          state.outW = Math.round(state.outH * (state.img.width / state.img.height));
+          document.getElementById('inW').value = state.outW;
+        }
+        renderCanvas();
+      });
+      document.getElementById('lockRatioBtn').addEventListener('click', () => {
+        state.lockRatio = !state.lockRatio;
+        const b = document.getElementById('lockRatioBtn');
+        b.textContent = state.lockRatio ? '🔒 Aspect Lock: ON' : '🔓 Aspect Lock: OFF';
+        b.className = 'btn btn--sm ' + (state.lockRatio ? 'btn--primary' : '');
+      });
+      document.getElementById('rotImgBtn').addEventListener('click', () => { state.rotDeg = (state.rotDeg + 90) % 360; renderCanvas(); });
+      document.querySelectorAll('#dimPresets [data-dim]').forEach(b => {
+        b.addEventListener('click', () => {
+          const [w, h] = b.getAttribute('data-dim').split('x').map(Number);
+          state.outW = w; state.outH = h;
+          document.getElementById('inW').value = w; document.getElementById('inH').value = h;
+          renderCanvas();
+        });
+      });
+
+      document.getElementById('inBri').addEventListener('input', e => { state.brightness = +e.target.value; document.getElementById('lblBri').textContent = state.brightness + '%'; renderCanvas(); });
+      document.getElementById('inCon').addEventListener('input', e => { state.contrast = +e.target.value; document.getElementById('lblCon').textContent = state.contrast + '%'; renderCanvas(); });
+      document.getElementById('resetPolishBtn').addEventListener('click', () => {
+        state.brightness = 100; state.contrast = 100;
+        document.getElementById('inBri').value = 100; document.getElementById('inCon').value = 100;
+        document.getElementById('lblBri').textContent = '100%'; document.getElementById('lblCon').textContent = '100%';
+        renderCanvas();
+      });
+
+      // File Input, Drag-and-Drop & Clipboard Paste
+      const fileInput = document.getElementById('fileInput');
+      const dropZone = document.getElementById('dropZone');
+      document.getElementById('chooseFileBtn').addEventListener('click', () => fileInput.click());
+      document.getElementById('loadSampleBtn').addEventListener('click', buildSampleImage);
+      fileInput.addEventListener('change', e => { if (e.target.files && e.target.files[0]) loadUserImage(e.target.files[0]); });
+
+      ['dragenter', 'dragover'].forEach(ev => dropZone.addEventListener(ev, e => { e.preventDefault(); dropZone.classList.add('dragover'); }));
+      ['dragleave', 'drop'].forEach(ev => dropZone.addEventListener(ev, e => { e.preventDefault(); dropZone.classList.remove('dragover'); }));
+      dropZone.addEventListener('drop', e => { if (e.dataTransfer.files && e.dataTransfer.files[0]) loadUserImage(e.dataTransfer.files[0]); });
+
+      document.addEventListener('paste', e => {
+        const items = (e.clipboardData && e.clipboardData.items) || [];
+        for (const it of items) {
+          if (it.type && it.type.startsWith('image/')) { loadUserImage(it.getAsFile()); break; }
+        }
+      });
+
+      // Download & Copy
+      document.getElementById('downloadBtn').addEventListener('click', () => {
+        const activeMime = state.mode === 'compress' ? state.mime : 'image/png';
+        const ext = activeMime.split('/')[1];
+        const a = document.createElement('a');
+        a.href = canvas.toDataURL(activeMime, state.quality);
+        a.download = `snapframe-output.${ext}`;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        showToast(`Downloaded snapframe-output.${ext}`);
+      });
+
+      document.getElementById('copyImgBtn').addEventListener('click', () => {
+        canvas.toBlob(blob => {
+          if (blob && navigator.clipboard && window.ClipboardItem) {
+            navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
+              .then(() => showToast('Copied PNG to clipboard'))
+              .catch(() => showToast('Use Download button in preview'));
+          } else {
+            showToast('Use Download button in preview');
+          }
+        }, 'image/png');
+      });
+
+      // Theme & Ctrl+K Palette
+      document.getElementById('themeToggle').addEventListener('click', () => {
+        state.theme = state.theme === 'light' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', state.theme);
+        document.getElementById('themeIcon').textContent = state.theme === 'light' ? '☾' : '☀';
+        try { localStorage.setItem('snapframe_v1', JSON.stringify({ theme: state.theme })); } catch (e) {}
+      });
+
+      const searchModal = document.getElementById('searchModal');
+      const searchInput = document.getElementById('searchInput');
+      const searchResults = document.getElementById('searchResults');
+      const commands = [
+        { label: 'Mode: Screenshot Studio', meta: 'Frame & Mockup', run: () => setMode('frame') },
+        { label: 'Mode: Compress & Convert', meta: 'WebP / JPEG / PNG', run: () => setMode('compress') },
+        { label: 'Mode: Resize & Crop', meta: 'Exact Pixels', run: () => setMode('resize') },
+        { label: 'Preset: Paper-and-Ink Neo-Brutalist Frame', meta: 'Studio', run: () => { setMode('frame'); state.chrome = 'brutal'; state.bgId = 'warm'; renderCanvas(); } },
+        { label: 'Preset: Compress to WebP (60% Portal)', meta: 'Small File', run: () => { setMode('compress'); state.mime = 'image/webp'; state.quality = 0.6; document.getElementById('inQual').value = 60; document.getElementById('lblQual').textContent = '60%'; updateFmtButtons(); renderCanvas(); } },
+        { label: 'Action: Download Current Output', meta: 'Export', run: () => document.getElementById('downloadBtn').click() }
+      ];
+      let sIdx = 0, sList = commands;
+
+      function renderSearch(q) {
+        const t = q.trim().toLowerCase();
+        sList = commands.filter(c => !t || (c.label + ' ' + c.meta).toLowerCase().includes(t));
+        if (sIdx >= sList.length) sIdx = 0;
+        searchResults.innerHTML = sList.map((c, i) => `<button class="search-row ${i === sIdx ? 'focused' : ''}" data-si="${i}"><span>${c.label}</span><span style="opacity:0.7;">${c.meta} ↵</span></button>`).join('');
+        searchResults.querySelectorAll('[data-si]').forEach(b => b.addEventListener('click', () => { sList[+b.getAttribute('data-si')].run(); searchModal.classList.add('hidden'); }));
+      }
+
+      document.getElementById('searchBtn').addEventListener('click', () => { searchModal.classList.remove('hidden'); searchInput.value = ''; sIdx = 0; renderSearch(''); setTimeout(() => searchInput.focus(), 20); });
+      searchModal.addEventListener('click', e => { if (e.target === searchModal) searchModal.classList.add('hidden'); });
+      searchInput.addEventListener('input', e => { sIdx = 0; renderSearch(e.target.value); });
+
+      document.addEventListener('keydown', e => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); document.getElementById('searchBtn').click(); return; }
+        if (!searchModal.classList.contains('hidden')) {
+          if (e.key === 'Escape') searchModal.classList.add('hidden');
+          else if (e.key === 'ArrowDown') { e.preventDefault(); sIdx = (sIdx + 1) % Math.max(1, sList.length); renderSearch(searchInput.value); }
+          else if (e.key === 'ArrowUp') { e.preventDefault(); sIdx = (sIdx - 1 + Math.max(1, sList.length)) % Math.max(1, sList.length); renderSearch(searchInput.value); }
+          else if (e.key === 'Enter' && sList[sIdx]) { sList[sIdx].run(); searchModal.classList.add('hidden'); }
+        }
+      });
+
+      document.documentElement.setAttribute('data-theme', state.theme);
+      document.getElementById('themeIcon').textContent = state.theme === 'light' ? '☾' : '☀';
+      buildSampleImage();
+    })();
+  </script>
+</body>
+</html>

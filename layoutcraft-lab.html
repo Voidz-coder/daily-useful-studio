@@ -1,0 +1,1457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LayoutCraft Lab — Interactive CSS Grid &amp; Flexbox Visual Builder</title>
+<style>
+  :root {
+    --bg: #FAF3E9;
+    --bg-alt: #F3E9DA;
+    --surface: #FBF7F1;
+    --surface-2: #EFE5D5;
+    --ink: #1D1B18;
+    --ink-muted: #5C554B;
+    --border: #1D1B18;
+    --shadow: #1D1B18;
+    --accent-amber: #E5A03D;
+    --accent-sage: #4E9368;
+    --accent-sky: #4586B8;
+    --accent-coral: #D45849;
+    --accent-lavender: #8468B3;
+    --tint-amber: #FBEBD0;
+    --tint-sage: #DEF0E4;
+    --tint-sky: #DDEBF6;
+    --tint-coral: #F9DFDC;
+    --tint-lavender: #ECE5F6;
+    --tint-neutral: #F0E7DA;
+    --font-sans: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+
+  [data-theme="dark"] {
+    --bg: #1A1816;
+    --bg-alt: #221F1C;
+    --surface: #27231F;
+    --surface-2: #312C27;
+    --ink: #F5EFE6;
+    --ink-muted: #B5AA9C;
+    --border: #4A433B;
+    --shadow: #0D0C0B;
+    --accent-amber: #F0B254;
+    --accent-sage: #6EC08B;
+    --accent-sky: #65A7DB;
+    --accent-coral: #EB7365;
+    --accent-lavender: #A78CD4;
+    --tint-amber: #3A2E1E;
+    --tint-sage: #1F3527;
+    --tint-sky: #1E2E3B;
+    --tint-coral: #3A2320;
+    --tint-lavender: #2D2538;
+    --tint-neutral: #322D28;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font-sans);
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app-shell {
+    max-width: 1380px;
+    margin: 0 auto;
+    padding: 16px 20px 36px;
+  }
+
+  /* Header */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-bottom: 14px;
+    margin-bottom: 14px;
+    border-bottom: 2px solid var(--border);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .brand-mark {
+    width: 40px;
+    height: 40px;
+    border-radius: 9px;
+    background: var(--accent-sky);
+    border: 2px solid var(--border);
+    box-shadow: 3px 3px 0 var(--shadow);
+    display: grid;
+    place-items: center;
+    color: #fff;
+    flex-shrink: 0;
+  }
+
+  .brand h1 {
+    font-size: 1.25rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+
+  .brand p {
+    font-size: 0.77rem;
+    color: var(--ink-muted);
+    font-family: var(--font-mono);
+  }
+
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 7px 11px;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 2px 2px 0 var(--shadow);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: transform 0.08s ease, box-shadow 0.08s ease;
+    white-space: nowrap;
+  }
+
+  .btn:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--shadow); }
+  .btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--shadow); }
+  .btn.primary { background: var(--accent-amber); color: #1D1B18; }
+  .btn.danger { background: var(--tint-coral); }
+
+  .kbd {
+    font-size: 0.67rem;
+    padding: 1px 5px;
+    border: 1px solid currentColor;
+    border-radius: 4px;
+    opacity: 0.75;
+  }
+
+  /* Nav & Presets */
+  .nav-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+
+  .mode-switcher {
+    display: inline-flex;
+    gap: 6px;
+  }
+
+  .tab-btn {
+    font-family: var(--font-sans);
+    font-size: 0.85rem;
+    font-weight: 800;
+    padding: 8px 16px;
+    border-radius: var(--radius-sm);
+    border: 2px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .tab-btn.active {
+    background: var(--ink);
+    color: var(--bg);
+    box-shadow: 3px 3px 0 var(--accent-amber);
+  }
+
+  .preset-strip {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+
+  .preset-pill {
+    font-family: var(--font-mono);
+    font-size: 0.71rem;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .preset-pill:hover { background: var(--tint-amber); }
+
+  /* Workspace Grid */
+  .workspace {
+    display: grid;
+    grid-template-columns: 320px minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+
+  @media (max-width: 980px) {
+    .workspace { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 4px 4px 0 var(--shadow);
+    overflow: hidden;
+  }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 14px;
+    background: var(--bg-alt);
+    border-bottom: 1.5px solid var(--border);
+    flex-wrap: wrap;
+  }
+
+  .card-title {
+    font-size: 0.79rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .badge {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    border: 1.5px solid var(--border);
+    background: var(--tint-sky);
+  }
+
+  .controls-body {
+    padding: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+
+  .section-divider {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-muted);
+    padding-top: 6px;
+    border-top: 1.5px dashed var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .ctrl-box {
+    background: var(--bg-alt);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+  }
+
+  .ctrl-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 5px;
+    gap: 8px;
+  }
+
+  .ctrl-label {
+    font-size: 0.77rem;
+    font-weight: 700;
+  }
+
+  .ctrl-val {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 800;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent-amber);
+    cursor: pointer;
+    height: 6px;
+  }
+
+  select, input[type="text"] {
+    width: 100%;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 6px 8px;
+    border-radius: 5px;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+  }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .swatch-row {
+    display: flex;
+    gap: 6px;
+    margin-top: 4px;
+  }
+
+  .tint-btn {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    border: 2px solid var(--border);
+    cursor: pointer;
+  }
+
+  .tint-btn.selected {
+    box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink);
+  }
+
+  /* Live Preview Stage */
+  .stage-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .mini-btn {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 5px;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .mini-btn.active {
+    background: var(--ink);
+    color: var(--bg);
+  }
+
+  .viewport-outer {
+    padding: 18px;
+    background: var(--bg);
+    background-image: radial-gradient(var(--border) 0.7px, transparent 0.7px);
+    background-size: 16px 16px;
+    min-height: 360px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    overflow-x: auto;
+  }
+
+  .viewport-frame {
+    width: 100%;
+    transition: width 0.22s ease;
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 4px 4px 0 var(--shadow);
+    min-height: 310px;
+    position: relative;
+  }
+
+  .viewport-frame.bp-tablet { width: 620px; max-width: 100%; }
+  .viewport-frame.bp-mobile { width: 345px; max-width: 100%; }
+
+  #layoutContainer {
+    width: 100%;
+    min-height: 310px;
+    transition: all 0.16s ease;
+  }
+
+  #layoutContainer.show-guides {
+    background-image: linear-gradient(to right, rgba(69, 134, 184, 0.08) 1px, transparent 1px),
+                      linear-gradient(to bottom, rgba(69, 134, 184, 0.08) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+
+  .layout-item {
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    box-shadow: 3px 3px 0 var(--shadow);
+    padding: 12px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 76px;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+    position: relative;
+    user-select: none;
+  }
+
+  .layout-item:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 var(--shadow);
+  }
+
+  .layout-item.selected {
+    outline: 3px solid var(--accent-amber);
+    outline-offset: 2px;
+  }
+
+  .item-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .item-title {
+    font-weight: 800;
+    font-size: 0.88rem;
+  }
+
+  .item-idx {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 4px;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+  }
+
+  .item-meta {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--ink-muted);
+  }
+
+  .tint-amber { background: var(--tint-amber); }
+  .tint-sage { background: var(--tint-sage); }
+  .tint-sky { background: var(--tint-sky); }
+  .tint-coral { background: var(--tint-coral); }
+  .tint-lavender { background: var(--tint-lavender); }
+  .tint-neutral { background: var(--tint-neutral); }
+
+  /* Code Output Card */
+  .code-card {
+    margin-top: 16px;
+  }
+
+  .code-pre {
+    background: #1B1917;
+    color: #F4EDE2;
+    font-family: var(--font-mono);
+    font-size: 0.77rem;
+    line-height: 1.55;
+    padding: 14px 16px;
+    overflow-x: auto;
+    max-height: 250px;
+    tab-size: 2;
+  }
+
+  .tok-prop { color: #82C4F8; }
+  .tok-val { color: #F4C373; }
+  .tok-sel { color: #88D6A2; }
+  .tok-tag { color: #F08A7E; }
+
+  /* Modal & Toast */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(16, 14, 12, 0.56);
+    display: none;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 10vh;
+    z-index: 100;
+  }
+
+  .modal-backdrop.open { display: flex; }
+
+  .modal-panel {
+    width: min(540px, 92vw);
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 6px 6px 0 var(--shadow);
+    overflow: hidden;
+  }
+
+  .modal-search {
+    width: 100%;
+    padding: 13px 16px;
+    border: none;
+    border-bottom: 1.5px solid var(--border);
+    background: var(--bg-alt);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 0.88rem;
+    outline: none;
+  }
+
+  .modal-list { max-height: 330px; overflow-y: auto; padding: 6px; }
+
+  .cmd-item {
+    width: 100%;
+    text-align: left;
+    padding: 9px 11px;
+    border: 1.5px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .cmd-item:hover, .cmd-item.selected {
+    background: var(--tint-amber);
+    border-color: var(--border);
+  }
+
+  .cmd-name { font-weight: 700; font-size: 0.83rem; }
+  .cmd-meta { font-family: var(--font-mono); font-size: 0.69rem; color: var(--ink-muted); }
+
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: var(--ink);
+    color: var(--bg);
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    font-weight: 700;
+    padding: 9px 14px;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid var(--border);
+    box-shadow: 3px 3px 0 var(--shadow);
+    opacity: 0;
+    transform: translateY(10px);
+    pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+    z-index: 200;
+  }
+
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="8" height="8" rx="1"></rect>
+          <rect x="13" y="3" width="8" height="5" rx="1"></rect>
+          <rect x="13" y="10" width="8" height="11" rx="1"></rect>
+          <rect x="3" y="13" width="8" height="8" rx="1"></rect>
+        </svg>
+      </div>
+      <div>
+        <h1>LayoutCraft Lab</h1>
+        <p>Visual CSS Grid &amp; Flexbox Studio · Responsive Preview &amp; Clean Code Export</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn" id="cmdOpenBtn" type="button">Presets <span class="kbd">Ctrl+K</span></button>
+      <button class="btn" id="copyCssBtn" type="button">Copy CSS</button>
+      <button class="btn primary" id="downloadHtmlBtn" type="button">Download HTML</button>
+      <button class="btn" id="themeBtn" type="button">Dark Mode</button>
+    </div>
+  </header>
+
+  <div class="nav-row">
+    <div class="mode-switcher" role="tablist">
+      <button class="tab-btn active" data-mode="grid" type="button">CSS Grid</button>
+      <button class="tab-btn" data-mode="flex" type="button">Flexbox</button>
+    </div>
+    <div class="preset-strip">
+      <button class="preset-pill" data-preset="bento" type="button">Bento Dashboard</button>
+      <button class="preset-pill" data-preset="holygrail" type="button">Holy Grail Shell</button>
+      <button class="preset-pill" data-preset="autofit" type="button">Responsive Auto-Fit</button>
+      <button class="preset-pill" data-preset="navbar" type="button">Split Navbar (Flex)</button>
+      <button class="preset-pill" data-preset="pricing" type="button">3-Tier Pricing (Flex)</button>
+    </div>
+  </div>
+
+  <main class="workspace">
+    <!-- Left Column: Container + Selected Item Controls -->
+    <aside class="card">
+      <div class="card-head">
+        <span class="card-title" id="ctrlHeading">Grid Container</span>
+        <span class="badge" id="ctrlCountBadge">5 items</span>
+      </div>
+
+      <div class="controls-body">
+        <!-- GRID CONTAINER CONTROLS -->
+        <div id="gridControls" style="display:flex;flex-direction:column;gap:10px;">
+          <div class="ctrl-box">
+            <div class="ctrl-top"><span class="ctrl-label">Track Mode</span></div>
+            <select id="gTrackMode">
+              <option value="fixed">Equal Columns (repeat(N, 1fr))</option>
+              <option value="autofit">Responsive Auto-Fit (minmax)</option>
+            </select>
+          </div>
+
+          <div class="ctrl-box" id="gColsBox">
+            <div class="ctrl-top">
+              <span class="ctrl-label">Columns</span>
+              <span class="ctrl-val" id="gColsVal">4</span>
+            </div>
+            <input type="range" id="gCols" min="1" max="6" step="1" value="4">
+          </div>
+
+          <div class="ctrl-box hidden" id="gMinBox">
+            <div class="ctrl-top">
+              <span class="ctrl-label">Min Card Width</span>
+              <span class="ctrl-val" id="gMinVal">170px</span>
+            </div>
+            <input type="range" id="gMin" min="100" max="280" step="10" value="170">
+          </div>
+
+          <div class="two-col">
+            <div class="ctrl-box">
+              <div class="ctrl-top"><span class="ctrl-label">Gap</span><span class="ctrl-val" id="gGapVal">14px</span></div>
+              <input type="range" id="gGap" min="0" max="36" step="2" value="14">
+            </div>
+            <div class="ctrl-box">
+              <div class="ctrl-top"><span class="ctrl-label">Padding</span><span class="ctrl-val" id="gPadVal">16px</span></div>
+              <input type="range" id="gPad" min="0" max="36" step="2" value="16">
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="ctrl-box">
+              <div class="ctrl-top"><span class="ctrl-label">justify-items</span></div>
+              <select id="gJustify">
+                <option value="stretch">stretch</option>
+                <option value="start">start</option>
+                <option value="center">center</option>
+                <option value="end">end</option>
+              </select>
+            </div>
+            <div class="ctrl-box">
+              <div class="ctrl-top"><span class="ctrl-label">align-items</span></div>
+              <select id="gAlign">
+                <option value="stretch">stretch</option>
+                <option value="start">start</option>
+                <option value="center">center</option>
+                <option value="end">end</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- FLEX CONTAINER CONTROLS -->
+        <div id="flexControls" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+          <div class="two-col">
+            <div class="ctrl-box">
+              <div class="ctrl-top"><span class="ctrl-label">flex-direction</span></div>
+              <select id="fDir">
+                <option value="row">row</option>
+                <option value="row-reverse">row-reverse</option>
+                <option value="column">column</option>
+                <option value="column-reverse">column-reverse</option>
+              </select>
+            </div>
+            <div class="ctrl-box">
+              <div class="ctrl-top"><span class="ctrl-label">flex-wrap</span></div>
+              <select id="fWrap">
+                <option value="wrap">wrap</option>
+                <option value="nowrap">nowrap</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="ctrl-box">
+            <div class="ctrl-top"><span class="ctrl-label">justify-content</span></div>
+            <select id="fJustify">
+              <option value="flex-start">flex-start</option>
+              <option value="center">center</option>
+              <option value="flex-end">flex-end</option>
+              <option value="space-between">space-between</option>
+              <option value="space-around">space-around</option>
+              <option value="space-evenly">space-evenly</option>
+            </select>
+          </div>
+
+          <div class="ctrl-box">
+            <div class="ctrl-top"><span class="ctrl-label">align-items</span></div>
+            <select id="fAlign">
+              <option value="stretch">stretch</option>
+              <option value="flex-start">flex-start</option>
+              <option value="center">center</option>
+              <option value="flex-end">flex-end</option>
+            </select>
+          </div>
+
+          <div class="two-col">
+            <div class="ctrl-box">
+              <div class="ctrl-top"><span class="ctrl-label">Gap</span><span class="ctrl-val" id="fGapVal">14px</span></div>
+              <input type="range" id="fGap" min="0" max="36" step="2" value="14">
+            </div>
+            <div class="ctrl-box">
+              <div class="ctrl-top"><span class="ctrl-label">Padding</span><span class="ctrl-val" id="fPadVal">16px</span></div>
+              <input type="range" id="fPad" min="0" max="36" step="2" value="16">
+            </div>
+          </div>
+        </div>
+
+        <!-- SELECTED ITEM INSPECTOR -->
+        <div class="section-divider">
+          <span id="itemInspectorTitle">Selected Tile #1</span>
+          <button class="mini-btn" id="dupItemBtn" type="button">Duplicate</button>
+        </div>
+
+        <div class="ctrl-box">
+          <div class="ctrl-top"><span class="ctrl-label">Label</span></div>
+          <input type="text" id="itemLabel" value="Hero KPI">
+        </div>
+
+        <!-- Grid Item Properties -->
+        <div id="gridItemProps" class="two-col">
+          <div class="ctrl-box">
+            <div class="ctrl-top"><span class="ctrl-label">Col Span</span><span class="ctrl-val" id="iColSpanVal">2</span></div>
+            <input type="range" id="iColSpan" min="1" max="6" step="1" value="2">
+          </div>
+          <div class="ctrl-box">
+            <div class="ctrl-top"><span class="ctrl-label">Row Span</span><span class="ctrl-val" id="iRowSpanVal">2</span></div>
+            <input type="range" id="iRowSpan" min="1" max="3" step="1" value="2">
+          </div>
+        </div>
+
+        <!-- Flex Item Properties -->
+        <div id="flexItemProps" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
+          <div class="two-col">
+            <div class="ctrl-box">
+              <div class="ctrl-top"><span class="ctrl-label">flex-grow</span><span class="ctrl-val" id="iGrowVal">1</span></div>
+              <input type="range" id="iGrow" min="0" max="4" step="1" value="1">
+            </div>
+            <div class="ctrl-box">
+              <div class="ctrl-top"><span class="ctrl-label">order</span><span class="ctrl-val" id="iOrderVal">0</span></div>
+              <input type="range" id="iOrder" min="-2" max="4" step="1" value="0">
+            </div>
+          </div>
+          <div class="two-col">
+            <div class="ctrl-box">
+              <div class="ctrl-top"><span class="ctrl-label">flex-basis</span></div>
+              <select id="iBasis">
+                <option value="auto">auto</option>
+                <option value="120px">120px</option>
+                <option value="180px">180px</option>
+                <option value="30%">30%</option>
+                <option value="45%">45%</option>
+              </select>
+            </div>
+            <div class="ctrl-box">
+              <div class="ctrl-top"><span class="ctrl-label">align-self</span></div>
+              <select id="iAlignSelf">
+                <option value="auto">auto</option>
+                <option value="stretch">stretch</option>
+                <option value="flex-start">flex-start</option>
+                <option value="center">center</option>
+                <option value="flex-end">flex-end</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="ctrl-box">
+          <div class="ctrl-top">
+            <span class="ctrl-label">Tile Tint</span>
+            <button class="mini-btn" id="delItemBtn" type="button" style="color:var(--accent-coral);">Delete</button>
+          </div>
+          <div class="swatch-row" id="tintSwatches">
+            <button class="tint-btn tint-amber" data-tint="amber" type="button" aria-label="Amber"></button>
+            <button class="tint-btn tint-sage" data-tint="sage" type="button" aria-label="Sage"></button>
+            <button class="tint-btn tint-sky" data-tint="sky" type="button" aria-label="Sky"></button>
+            <button class="tint-btn tint-coral" data-tint="coral" type="button" aria-label="Coral"></button>
+            <button class="tint-btn tint-lavender" data-tint="lavender" type="button" aria-label="Lavender"></button>
+            <button class="tint-btn tint-neutral" data-tint="neutral" type="button" aria-label="Neutral"></button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Right Column: Live Responsive Viewport + Production Code -->
+    <section>
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">Live Interactive Viewport <span style="font-weight:500;text-transform:none;color:var(--ink-muted);">(click any tile to edit)</span></span>
+          <div class="stage-toolbar">
+            <button class="mini-btn active" data-bp="desktop" type="button">Desktop</button>
+            <button class="mini-btn" data-bp="tablet" type="button">Tablet</button>
+            <button class="mini-btn" data-bp="mobile" type="button">Mobile</button>
+            <button class="mini-btn active" id="guidesBtn" type="button">Guides</button>
+            <button class="mini-btn" id="addItemBtn" type="button">+ Add Tile</button>
+          </div>
+        </div>
+
+        <div class="viewport-outer">
+          <div class="viewport-frame" id="viewportFrame">
+            <div id="layoutContainer" class="show-guides"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card code-card">
+        <div class="card-head">
+          <div class="stage-toolbar">
+            <button class="mini-btn active" data-code="css" type="button">Generated CSS</button>
+            <button class="mini-btn" data-code="html" type="button">HTML Markup</button>
+          </div>
+          <button class="mini-btn" id="copyActiveCodeBtn" type="button">Copy Code</button>
+        </div>
+        <pre class="code-pre" id="codeOutput"></pre>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Ctrl+K Command Palette -->
+<div class="modal-backdrop" id="cmdModal" role="dialog" aria-modal="true" aria-label="Quick Layout Presets">
+  <div class="modal-panel">
+    <input type="text" class="modal-search" id="cmdInput" placeholder="Search layout presets, viewport sizes, or exports... (Esc to close)">
+    <div class="modal-list" id="cmdList"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // --- DOM References & Toast (Declared first) ---
+  const toastEl = document.getElementById('toast');
+  const layoutContainer = document.getElementById('layoutContainer');
+  const viewportFrame = document.getElementById('viewportFrame');
+  const codeOutput = document.getElementById('codeOutput');
+
+  const ctrlHeading = document.getElementById('ctrlHeading');
+  const ctrlCountBadge = document.getElementById('ctrlCountBadge');
+  const gridControls = document.getElementById('gridControls');
+  const flexControls = document.getElementById('flexControls');
+  const gridItemProps = document.getElementById('gridItemProps');
+  const flexItemProps = document.getElementById('flexItemProps');
+
+  const gTrackMode = document.getElementById('gTrackMode');
+  const gColsBox = document.getElementById('gColsBox');
+  const gMinBox = document.getElementById('gMinBox');
+  const gCols = document.getElementById('gCols');
+  const gColsVal = document.getElementById('gColsVal');
+  const gMin = document.getElementById('gMin');
+  const gMinVal = document.getElementById('gMinVal');
+  const gGap = document.getElementById('gGap');
+  const gGapVal = document.getElementById('gGapVal');
+  const gPad = document.getElementById('gPad');
+  const gPadVal = document.getElementById('gPadVal');
+  const gJustify = document.getElementById('gJustify');
+  const gAlign = document.getElementById('gAlign');
+
+  const fDir = document.getElementById('fDir');
+  const fWrap = document.getElementById('fWrap');
+  const fJustify = document.getElementById('fJustify');
+  const fAlign = document.getElementById('fAlign');
+  const fGap = document.getElementById('fGap');
+  const fGapVal = document.getElementById('fGapVal');
+  const fPad = document.getElementById('fPad');
+  const fPadVal = document.getElementById('fPadVal');
+
+  const itemInspectorTitle = document.getElementById('itemInspectorTitle');
+  const itemLabel = document.getElementById('itemLabel');
+  const iColSpan = document.getElementById('iColSpan');
+  const iColSpanVal = document.getElementById('iColSpanVal');
+  const iRowSpan = document.getElementById('iRowSpan');
+  const iRowSpanVal = document.getElementById('iRowSpanVal');
+  const iGrow = document.getElementById('iGrow');
+  const iGrowVal = document.getElementById('iGrowVal');
+  const iOrder = document.getElementById('iOrder');
+  const iOrderVal = document.getElementById('iOrderVal');
+  const iBasis = document.getElementById('iBasis');
+  const iAlignSelf = document.getElementById('iAlignSelf');
+
+  const dupItemBtn = document.getElementById('dupItemBtn');
+  const delItemBtn = document.getElementById('delItemBtn');
+  const addItemBtn = document.getElementById('addItemBtn');
+  const guidesBtn = document.getElementById('guidesBtn');
+  const copyCssBtn = document.getElementById('copyCssBtn');
+  const copyActiveCodeBtn = document.getElementById('copyActiveCodeBtn');
+  const downloadHtmlBtn = document.getElementById('downloadHtmlBtn');
+  const themeBtn = document.getElementById('themeBtn');
+
+  const cmdOpenBtn = document.getElementById('cmdOpenBtn');
+  const cmdModal = document.getElementById('cmdModal');
+  const cmdInput = document.getElementById('cmdInput');
+  const cmdList = document.getElementById('cmdList');
+
+  let toastTimer = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  // --- State ---
+  let nextId = 1;
+  const TINTS = ['amber', 'sage', 'sky', 'coral', 'lavender', 'neutral'];
+
+  const state = {
+    mode: 'grid',
+    codeTab: 'css',
+    bp: 'desktop',
+    showGuides: true,
+    selectedId: 1,
+    grid: { trackMode: 'fixed', cols: 4, minWidth: 170, gap: 14, pad: 16, justify: 'stretch', align: 'stretch' },
+    flex: { dir: 'row', wrap: 'wrap', justify: 'space-between', align: 'stretch', gap: 14, pad: 16 },
+    items: []
+  };
+
+  function makeItem(opts) {
+    return {
+      id: nextId++,
+      label: opts.label || `Tile ${nextId - 1}`,
+      tint: opts.tint || TINTS[(nextId - 2) % TINTS.length],
+      colSpan: opts.colSpan || 1,
+      rowSpan: opts.rowSpan || 1,
+      grow: opts.grow !== undefined ? opts.grow : 1,
+      order: opts.order || 0,
+      basis: opts.basis || 'auto',
+      alignSelf: opts.alignSelf || 'auto'
+    };
+  }
+
+  // --- Presets ---
+  const PRESETS = {
+    bento: {
+      name: 'Bento Dashboard (Grid)',
+      desc: '4-column asymmetric KPI + chart bento layout',
+      load: () => {
+        state.mode = 'grid';
+        state.grid = { trackMode: 'fixed', cols: 4, minWidth: 170, gap: 14, pad: 16, justify: 'stretch', align: 'stretch' };
+        nextId = 1;
+        state.items = [
+          makeItem({ label: 'Hero Metric', tint: 'amber', colSpan: 2, rowSpan: 2 }),
+          makeItem({ label: 'Active Users', tint: 'sage', colSpan: 1, rowSpan: 1 }),
+          makeItem({ label: 'Latency', tint: 'sky', colSpan: 1, rowSpan: 1 }),
+          makeItem({ label: 'Live Feed', tint: 'lavender', colSpan: 2, rowSpan: 1 }),
+          makeItem({ label: 'Weekly Trend', tint: 'coral', colSpan: 3, rowSpan: 1 }),
+          makeItem({ label: 'Quick Action', tint: 'neutral', colSpan: 1, rowSpan: 1 })
+        ];
+        state.selectedId = state.items[0].id;
+      }
+    },
+    holygrail: {
+      name: 'Holy Grail App Shell (Grid)',
+      desc: 'Classic Header, Sidebar, Main Content, Right Rail & Footer',
+      load: () => {
+        state.mode = 'grid';
+        state.grid = { trackMode: 'fixed', cols: 4, minWidth: 170, gap: 12, pad: 14, justify: 'stretch', align: 'stretch' };
+        nextId = 1;
+        state.items = [
+          makeItem({ label: 'Header Nav', tint: 'amber', colSpan: 4, rowSpan: 1 }),
+          makeItem({ label: 'Sidebar', tint: 'sky', colSpan: 1, rowSpan: 2 }),
+          makeItem({ label: 'Main Content', tint: 'sage', colSpan: 2, rowSpan: 2 }),
+          makeItem({ label: 'Right Rail', tint: 'lavender', colSpan: 1, rowSpan: 2 }),
+          makeItem({ label: 'Footer Bar', tint: 'neutral', colSpan: 4, rowSpan: 1 })
+        ];
+        state.selectedId = state.items[2].id;
+      }
+    },
+    autofit: {
+      name: 'Responsive Auto-Fit Cards (Grid)',
+      desc: 'Zero media-query responsive grid using auto-fit + minmax()',
+      load: () => {
+        state.mode = 'grid';
+        state.grid = { trackMode: 'autofit', cols: 3, minWidth: 160, gap: 14, pad: 16, justify: 'stretch', align: 'stretch' };
+        nextId = 1;
+        state.items = [
+          makeItem({ label: 'Card 01', tint: 'sage' }),
+          makeItem({ label: 'Card 02', tint: 'sky' }),
+          makeItem({ label: 'Card 03', tint: 'amber' }),
+          makeItem({ label: 'Card 04', tint: 'lavender' }),
+          makeItem({ label: 'Card 05', tint: 'coral' }),
+          makeItem({ label: 'Card 06', tint: 'neutral' })
+        ];
+        state.selectedId = state.items[0].id;
+      }
+    },
+    navbar: {
+      name: 'Split Navbar (Flexbox)',
+      desc: 'Brand left, flexible nav links center, CTA button right',
+      load: () => {
+        state.mode = 'flex';
+        state.flex = { dir: 'row', wrap: 'wrap', justify: 'space-between', align: 'center', gap: 12, pad: 16 };
+        nextId = 1;
+        state.items = [
+          makeItem({ label: 'Brand Logo', tint: 'amber', grow: 0, basis: '120px' }),
+          makeItem({ label: 'Navigation Links', tint: 'sky', grow: 2, basis: '180px' }),
+          makeItem({ label: 'Search Bar', tint: 'neutral', grow: 1, basis: '120px' }),
+          makeItem({ label: 'Sign Up CTA', tint: 'sage', grow: 0, basis: '120px' })
+        ];
+        state.selectedId = state.items[1].id;
+      }
+    },
+    pricing: {
+      name: '3-Tier Pricing Row (Flexbox)',
+      desc: 'Highlighted Pro card with larger flex-grow weight',
+      load: () => {
+        state.mode = 'flex';
+        state.flex = { dir: 'row', wrap: 'wrap', justify: 'center', align: 'stretch', gap: 16, pad: 18 };
+        nextId = 1;
+        state.items = [
+          makeItem({ label: 'Starter · Free', tint: 'neutral', grow: 1, basis: '180px' }),
+          makeItem({ label: 'Pro · Popular', tint: 'amber', grow: 2, basis: '180px' }),
+          makeItem({ label: 'Team · Custom', tint: 'sage', grow: 1, basis: '180px' })
+        ];
+        state.selectedId = state.items[1].id;
+      }
+    }
+  };
+
+  function getSelectedItem() {
+    return state.items.find(it => it.id === state.selectedId) || state.items[0] || null;
+  }
+
+  // --- Sync Controls from State ---
+  function syncControlsFromState() {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === state.mode));
+    const isGrid = state.mode === 'grid';
+    ctrlHeading.textContent = isGrid ? 'Grid Container' : 'Flex Container';
+    ctrlCountBadge.textContent = `${state.items.length} tiles`;
+
+    gridControls.classList.toggle('hidden', !isGrid);
+    flexControls.classList.toggle('hidden', isGrid);
+    gridItemProps.classList.toggle('hidden', !isGrid);
+    flexItemProps.classList.toggle('hidden', isGrid);
+
+    gTrackMode.value = state.grid.trackMode;
+    gColsBox.classList.toggle('hidden', state.grid.trackMode !== 'fixed');
+    gMinBox.classList.toggle('hidden', state.grid.trackMode !== 'autofit');
+    gCols.value = state.grid.cols; gColsVal.textContent = String(state.grid.cols);
+    gMin.value = state.grid.minWidth; gMinVal.textContent = `${state.grid.minWidth}px`;
+    gGap.value = state.grid.gap; gGapVal.textContent = `${state.grid.gap}px`;
+    gPad.value = state.grid.pad; gPadVal.textContent = `${state.grid.pad}px`;
+    gJustify.value = state.grid.justify;
+    gAlign.value = state.grid.align;
+
+    fDir.value = state.flex.dir;
+    fWrap.value = state.flex.wrap;
+    fJustify.value = state.flex.justify;
+    fAlign.value = state.flex.align;
+    fGap.value = state.flex.gap; fGapVal.textContent = `${state.flex.gap}px`;
+    fPad.value = state.flex.pad; fPadVal.textContent = `${state.flex.pad}px`;
+
+    const sel = getSelectedItem();
+    if (sel) {
+      const idx = state.items.indexOf(sel) + 1;
+      itemInspectorTitle.textContent = `Selected Tile #${idx}`;
+      itemLabel.value = sel.label;
+      iColSpan.max = String(state.grid.trackMode === 'fixed' ? state.grid.cols : 4);
+      iColSpan.value = Math.min(Number(iColSpan.max), sel.colSpan);
+      iColSpanVal.textContent = String(iColSpan.value);
+      iRowSpan.value = sel.rowSpan;
+      iRowSpanVal.textContent = String(sel.rowSpan);
+      iGrow.value = sel.grow; iGrowVal.textContent = String(sel.grow);
+      iOrder.value = sel.order; iOrderVal.textContent = String(sel.order);
+      iBasis.value = sel.basis;
+      iAlignSelf.value = sel.alignSelf;
+      document.querySelectorAll('.tint-btn').forEach(b => b.classList.toggle('selected', b.dataset.tint === sel.tint));
+    }
+  }
+
+  // --- Generate Raw CSS & HTML ---
+  function generateCssRaw() {
+    const lines = [];
+    if (state.mode === 'grid') {
+      const colsRule = state.grid.trackMode === 'fixed'
+        ? `repeat(${state.grid.cols}, minmax(0, 1fr))`
+        : `repeat(auto-fit, minmax(${state.grid.minWidth}px, 1fr))`;
+      lines.push('.container {');
+      lines.push('  display: grid;');
+      lines.push(`  grid-template-columns: ${colsRule};`);
+      lines.push(`  gap: ${state.grid.gap}px;`);
+      lines.push(`  padding: ${state.grid.pad}px;`);
+      if (state.grid.justify !== 'stretch') lines.push(`  justify-items: ${state.grid.justify};`);
+      if (state.grid.align !== 'stretch') lines.push(`  align-items: ${state.grid.align};`);
+      lines.push('}');
+      state.items.forEach((it, idx) => {
+        const effCol = state.grid.trackMode === 'fixed' ? Math.min(state.grid.cols, it.colSpan) : it.colSpan;
+        if (effCol > 1 || it.rowSpan > 1) {
+          lines.push('');
+          lines.push(`.item-${idx + 1} { /* ${it.label} */`);
+          if (effCol > 1) lines.push(`  grid-column: span ${effCol};`);
+          if (it.rowSpan > 1) lines.push(`  grid-row: span ${it.rowSpan};`);
+          lines.push('}');
+        }
+      });
+    } else {
+      lines.push('.container {');
+      lines.push('  display: flex;');
+      lines.push(`  flex-direction: ${state.flex.dir};`);
+      lines.push(`  flex-wrap: ${state.flex.wrap};`);
+      lines.push(`  justify-content: ${state.flex.justify};`);
+      lines.push(`  align-items: ${state.flex.align};`);
+      lines.push(`  gap: ${state.flex.gap}px;`);
+      lines.push(`  padding: ${state.flex.pad}px;`);
+      lines.push('}');
+      state.items.forEach((it, idx) => {
+        const hasCustom = it.grow !== 0 || it.basis !== 'auto' || it.order !== 0 || it.alignSelf !== 'auto';
+        if (hasCustom) {
+          lines.push('');
+          lines.push(`.item-${idx + 1} { /* ${it.label} */`);
+          lines.push(`  flex: ${it.grow} 1 ${it.basis};`);
+          if (it.order !== 0) lines.push(`  order: ${it.order};`);
+          if (it.alignSelf !== 'auto') lines.push(`  align-self: ${it.alignSelf};`);
+          lines.push('}');
+        }
+      });
+    }
+    return lines.join('\n');
+  }
+
+  function generateHtmlRaw() {
+    const lines = ['<div class="container">'];
+    state.items.forEach((it, idx) => {
+      lines.push(`  <div class="card item-${idx + 1}">${it.label}</div>`);
+    });
+    lines.push('</div>');
+    return lines.join('\n');
+  }
+
+  function escapeHtml(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function highlightCss(css) {
+    return escapeHtml(css)
+      .replace(/^(\.[a-z0-9_-]+)/gm, '<span class="tok-sel">$1</span>')
+      .replace(/^(\s+)([a-z-]+)(:)/gm, '$1<span class="tok-prop">$2</span>$3')
+      .replace(/(: )([^;\n]+)/g, '$1<span class="tok-val">$2</span>');
+  }
+
+  function highlightHtml(html) {
+    return escapeHtml(html)
+      .replace(/(&lt;\/?[a-z]+)/g, '<span class="tok-tag">$1</span>')
+      .replace(/(class="[^"]+")/g, '<span class="tok-val">$1</span>');
+  }
+
+  // --- Render Stage & Code ---
+  function render() {
+    syncControlsFromState();
+
+    // Container live styles
+    layoutContainer.style.cssText = '';
+    layoutContainer.classList.toggle('show-guides', state.showGuides);
+
+    if (state.mode === 'grid') {
+      layoutContainer.style.display = 'grid';
+      layoutContainer.style.gridTemplateColumns = state.grid.trackMode === 'fixed'
+        ? `repeat(${state.grid.cols}, minmax(0, 1fr))`
+        : `repeat(auto-fit, minmax(${state.grid.minWidth}px, 1fr))`;
+      layoutContainer.style.gap = `${state.grid.gap}px`;
+      layoutContainer.style.padding = `${state.grid.pad}px`;
+      layoutContainer.style.justifyItems = state.grid.justify;
+      layoutContainer.style.alignItems = state.grid.align;
+    } else {
+      layoutContainer.style.display = 'flex';
+      layoutContainer.style.flexDirection = state.flex.dir;
+      layoutContainer.style.flexWrap = state.flex.wrap;
+      layoutContainer.style.justifyContent = state.flex.justify;
+      layoutContainer.style.alignItems = state.flex.align;
+      layoutContainer.style.gap = `${state.flex.gap}px`;
+      layoutContainer.style.padding = `${state.flex.pad}px`;
+    }
+
+    layoutContainer.innerHTML = '';
+    state.items.forEach((it, idx) => {
+      const el = document.createElement('div');
+      el.className = `layout-item tint-${it.tint}` + (it.id === state.selectedId ? ' selected' : '');
+
+      let meta = '';
+      if (state.mode === 'grid') {
+        const effCol = state.grid.trackMode === 'fixed' ? Math.min(state.grid.cols, it.colSpan) : it.colSpan;
+        el.style.gridColumn = `span ${effCol}`;
+        el.style.gridRow = `span ${it.rowSpan}`;
+        meta = `span ${effCol} × ${it.rowSpan}`;
+      } else {
+        el.style.flex = `${it.grow} 1 ${it.basis}`;
+        el.style.order = String(it.order);
+        if (it.alignSelf !== 'auto') el.style.alignSelf = it.alignSelf;
+        meta = `grow:${it.grow} · basis:${it.basis}${it.order ? ` · ord:${it.order}` : ''}`;
+      }
+
+      el.innerHTML = `
+        <div class="item-head">
+          <span class="item-title">${escapeHtml(it.label)}</span>
+          <span class="item-idx">#${idx + 1}</span>
+        </div>
+        <div class="item-meta">${meta}</div>
+      `;
+      el.addEventListener('click', () => {
+        state.selectedId = it.id;
+        render();
+      });
+      layoutContainer.appendChild(el);
+    });
+
+    codeOutput.innerHTML = state.codeTab === 'css'
+      ? highlightCss(generateCssRaw())
+      : highlightHtml(generateHtmlRaw());
+  }
+
+  // --- Event Listeners ---
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.mode = btn.dataset.mode;
+      render();
+    });
+  });
+
+  document.querySelectorAll('.preset-pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const p = PRESETS[btn.dataset.preset];
+      if (p) { p.load(); render(); showToast(`Loaded: ${p.name}`); }
+    });
+  });
+
+  gTrackMode.addEventListener('change', () => { state.grid.trackMode = gTrackMode.value; render(); });
+  gCols.addEventListener('input', () => { state.grid.cols = Number(gCols.value); render(); });
+  gMin.addEventListener('input', () => { state.grid.minWidth = Number(gMin.value); render(); });
+  gGap.addEventListener('input', () => { state.grid.gap = Number(gGap.value); render(); });
+  gPad.addEventListener('input', () => { state.grid.pad = Number(gPad.value); render(); });
+  gJustify.addEventListener('change', () => { state.grid.justify = gJustify.value; render(); });
+  gAlign.addEventListener('change', () => { state.grid.align = gAlign.value; render(); });
+
+  fDir.addEventListener('change', () => { state.flex.dir = fDir.value; render(); });
+  fWrap.addEventListener('change', () => { state.flex.wrap = fWrap.value; render(); });
+  fJustify.addEventListener('change', () => { state.flex.justify = fJustify.value; render(); });
+  fAlign.addEventListener('change', () => { state.flex.align = fAlign.value; render(); });
+  fGap.addEventListener('input', () => { state.flex.gap = Number(fGap.value); render(); });
+  fPad.addEventListener('input', () => { state.flex.pad = Number(fPad.value); render(); });
+
+  itemLabel.addEventListener('input', () => {
+    const sel = getSelectedItem();
+    if (sel) { sel.label = itemLabel.value || 'Tile'; render(); }
+  });
+  iColSpan.addEventListener('input', () => {
+    const sel = getSelectedItem();
+    if (sel) { sel.colSpan = Number(iColSpan.value); render(); }
+  });
+  iRowSpan.addEventListener('input', () => {
+    const sel = getSelectedItem();
+    if (sel) { sel.rowSpan = Number(iRowSpan.value); render(); }
+  });
+  iGrow.addEventListener('input', () => {
+    const sel = getSelectedItem();
+    if (sel) { sel.grow = Number(iGrow.value); render(); }
+  });
+  iOrder.addEventListener('input', () => {
+    const sel = getSelectedItem();
+    if (sel) { sel.order = Number(iOrder.value); render(); }
+  });
+  iBasis.addEventListener('change', () => {
+    const sel = getSelectedItem();
+    if (sel) { sel.basis = iBasis.value; render(); }
+  });
+  iAlignSelf.addEventListener('change', () => {
+    const sel = getSelectedItem();
+    if (sel) { sel.alignSelf = iAlignSelf.value; render(); }
+  });
+
+  document.querySelectorAll('.tint-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const sel = getSelectedItem();
+      if (sel) { sel.tint = btn.dataset.tint; render(); }
+    });
+  });
+
+  addItemBtn.addEventListener('click', () => {
+    const item = makeItem({ label: `Tile ${state.items.length + 1}` });
+    state.items.push(item);
+    state.selectedId = item.id;
+    render();
+    showToast('Added new tile');
+  });
+
+  dupItemBtn.addEventListener('click', () => {
+    const sel = getSelectedItem();
+    if (!sel) return;
+    const copy = makeItem({ ...sel, label: `${sel.label} Copy` });
+    state.items.push(copy);
+    state.selectedId = copy.id;
+    render();
+    showToast('Duplicated tile');
+  });
+
+  delItemBtn.addEventListener('click', () => {
+    if (state.items.length <= 1) { showToast('Keep at least 1 tile'); return; }
+    state.items = state.items.filter(it => it.id !== state.selectedId);
+    state.selectedId = state.items[0].id;
+    render();
+    showToast('Deleted tile');
+  });
+
+  // Viewport Breakpoints & Guides
+  document.querySelectorAll('[data-bp]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.bp = btn.dataset.bp;
+      document.querySelectorAll('[data-bp]').forEach(b => b.classList.toggle('active', b === btn));
+      viewportFrame.classList.remove('bp-tablet', 'bp-mobile');
+      if (state.bp === 'tablet') viewportFrame.classList.add('bp-tablet');
+      if (state.bp === 'mobile') viewportFrame.classList.add('bp-mobile');
+    });
+  });
+
+  guidesBtn.addEventListener('click', () => {
+    state.showGuides = !state.showGuides;
+    guidesBtn.classList.toggle('active', state.showGuides);
+    render();
+  });
+
+  document.querySelectorAll('[data-code]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.codeTab = btn.dataset.code;
+      document.querySelectorAll('[data-code]').forEach(b => b.classList.toggle('active', b === btn));
+      render();
+    });
+  });
+
+  function copyText(txt, msg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(() => showToast(msg)).catch(() => showToast('Copy unavailable'));
+    } else {
+      showToast('Clipboard unavailable');
+    }
+  }
+
+  copyCssBtn.addEventListener('click', () => copyText(generateCssRaw(), 'CSS copied to clipboard!'));
+  copyActiveCodeBtn.addEventListener('click', () => {
+    const txt = state.codeTab === 'css' ? generateCssRaw() : generateHtmlRaw();
+    copyText(txt, `${state.codeTab.toUpperCase()} copied!`);
+  });
+
+  downloadHtmlBtn.addEventListener('click', () => {
+    const css = generateCssRaw();
+    const html = generateHtmlRaw();
+    const doc = `<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1.0">\n<title>LayoutCraft Export</title>\n<style>\n* { box-sizing: border-box; margin: 0; padding: 0; }\nbody { font-family: system-ui, sans-serif; background: #FAF3E9; color: #1D1B18; padding: 24px; }\n.card { background: #FBF7F1; border: 2px solid #1D1B18; border-radius: 8px; padding: 16px; font-weight: 700; min-height: 80px; }\n${css}\n</style>\n</head>\n<body>\n${html}\n</body>\n</html>`;
+    const blob = new Blob([doc], { type: 'text/html;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `layoutcraft-${state.mode}.html`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast('Downloaded standalone HTML!');
+  });
+
+  // Theme Toggle
+  function applyTheme(dark) {
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    themeBtn.textContent = dark ? 'Light Mode' : 'Dark Mode';
+    try { localStorage.setItem('layoutcraft-theme', dark ? 'dark' : 'light'); } catch (_) {}
+  }
+  themeBtn.addEventListener('click', () => {
+    applyTheme(document.documentElement.getAttribute('data-theme') !== 'dark');
+  });
+  try {
+    if (localStorage.getItem('layoutcraft-theme') === 'dark') applyTheme(true);
+  } catch (_) {}
+
+  // Ctrl+K Palette
+  const COMMANDS = [
+    ...Object.entries(PRESETS).map(([k, p]) => ({
+      name: p.name,
+      meta: p.desc,
+      run: () => { p.load(); render(); showToast(`Loaded: ${p.name}`); }
+    })),
+    { name: 'Preview Mobile Viewport (345px)', meta: 'Test responsive wrapping', run: () => document.querySelector('[data-bp="mobile"]').click() },
+    { name: 'Preview Tablet Viewport (620px)', meta: 'Medium breakpoint check', run: () => document.querySelector('[data-bp="tablet"]').click() },
+    { name: 'Preview Desktop Viewport (100%)', meta: 'Full width stage', run: () => document.querySelector('[data-bp="desktop"]').click() },
+    { name: 'Copy Generated CSS', meta: 'Copy clean production CSS', run: () => copyCssBtn.click() },
+    { name: 'Download Standalone HTML', meta: 'Save ready-to-use .html starter', run: () => downloadHtmlBtn.click() },
+    { name: 'Toggle Dark / Light Mode', meta: 'Switch Warm Paper & Espresso Dark', run: () => themeBtn.click() }
+  ];
+
+  function renderCmdList(q) {
+    const query = q.trim().toLowerCase();
+    const hits = COMMANDS.filter(c => c.name.toLowerCase().includes(query) || c.meta.toLowerCase().includes(query));
+    cmdList.innerHTML = '';
+    hits.forEach((cmd, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'cmd-item' + (idx === 0 ? ' selected' : '');
+      btn.innerHTML = `<span class="cmd-name">${cmd.name}</span><span class="cmd-meta">${cmd.meta}</span>`;
+      btn.addEventListener('click', () => { closeCmdModal(); cmd.run(); });
+      cmdList.appendChild(btn);
+    });
+  }
+
+  function openCmdModal() { cmdModal.classList.add('open'); cmdInput.value = ''; renderCmdList(''); cmdInput.focus(); }
+  function closeCmdModal() { cmdModal.classList.remove('open'); }
+
+  cmdOpenBtn.addEventListener('click', openCmdModal);
+  cmdModal.addEventListener('click', (e) => { if (e.target === cmdModal) closeCmdModal(); });
+  cmdInput.addEventListener('input', () => renderCmdList(cmdInput.value));
+  cmdInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeCmdModal();
+    if (e.key === 'Enter') { const first = cmdList.querySelector('.cmd-item'); if (first) first.click(); }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      if (cmdModal.classList.contains('open')) closeCmdModal();
+      else openCmdModal();
+    } else if (e.key === 'Escape' && cmdModal.classList.contains('open')) {
+      closeCmdModal();
+    }
+  });
+
+  // Boot with Bento Dashboard preset
+  PRESETS.bento.load();
+  render();
+})();
+</script>
+</body>
+</html>

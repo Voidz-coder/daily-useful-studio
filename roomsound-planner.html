@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RoomSound Planner — Acoustic Treatment, Speaker Placement &amp; Room Modes</title>
+<style>
+  :root {
+    --bg: #FAF3E9;
+    --bg-alt: #F3E9DA;
+    --surface: #FBF7F1;
+    --surface-2: #EFE5D5;
+    --ink: #1D1B18;
+    --ink-muted: #5C554B;
+    --border: #1D1B18;
+    --shadow: #1D1B18;
+    --accent-amber: #E5A03D;
+    --accent-sage: #4E9368;
+    --accent-sky: #4586B8;
+    --accent-coral: #D45849;
+    --accent-lavender: #8468B3;
+    --tint-amber: #FBEBD0;
+    --tint-sage: #DEF0E4;
+    --tint-sky: #DDEBF6;
+    --tint-coral: #F9DFDC;
+    --tint-lavender: #ECE5F6;
+    --font-sans: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+
+  [data-theme="dark"] {
+    --bg: #1A1816;
+    --bg-alt: #221F1C;
+    --surface: #27231F;
+    --surface-2: #312C27;
+    --ink: #F5EFE6;
+    --ink-muted: #B5AA9C;
+    --border: #4A433B;
+    --shadow: #0D0C0B;
+    --accent-amber: #F0B254;
+    --accent-sage: #6EC08B;
+    --accent-sky: #65A7DB;
+    --accent-coral: #EB7365;
+    --accent-lavender: #A78CD4;
+    --tint-amber: #3A2E1E;
+    --tint-sage: #1F3527;
+    --tint-sky: #1E2E3B;
+    --tint-coral: #3A2320;
+    --tint-lavender: #2D2538;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font-sans);
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app-shell {
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 16px 20px 36px;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-bottom: 14px;
+    margin-bottom: 14px;
+    border-bottom: 2px solid var(--border);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .brand-mark {
+    width: 40px;
+    height: 40px;
+    border-radius: 9px;
+    background: var(--accent-sky);
+    border: 2px solid var(--border);
+    box-shadow: 3px 3px 0 var(--shadow);
+    display: grid;
+    place-items: center;
+    color: #fff;
+    flex-shrink: 0;
+  }
+
+  .brand h1 {
+    font-size: 1.25rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+
+  .brand p {
+    font-size: 0.77rem;
+    color: var(--ink-muted);
+    font-family: var(--font-mono);
+  }
+
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 7px 11px;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 2px 2px 0 var(--shadow);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: transform 0.08s ease, box-shadow 0.08s ease;
+    white-space: nowrap;
+  }
+
+  .btn:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--shadow); }
+  .btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--shadow); }
+  .btn.primary { background: var(--accent-amber); color: #1D1B18; }
+
+  .kbd {
+    font-size: 0.67rem;
+    padding: 1px 5px;
+    border: 1px solid currentColor;
+    border-radius: 4px;
+    opacity: 0.75;
+  }
+
+  .preset-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+
+  .preset-label {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  .pill {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .pill:hover { background: var(--tint-amber); }
+  .pill.active { background: var(--ink); color: var(--bg); }
+
+  .workspace-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.42fr) minmax(320px, 0.98fr);
+    gap: 18px;
+    align-items: start;
+  }
+
+  @media (max-width: 980px) {
+    .workspace-grid { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 4px 4px 0 var(--shadow);
+    overflow: hidden;
+  }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 14px;
+    background: var(--bg-alt);
+    border-bottom: 1.5px solid var(--border);
+    flex-wrap: wrap;
+  }
+
+  .card-title {
+    font-size: 0.8rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .badge {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1.5px solid var(--border);
+    background: var(--tint-sage);
+  }
+
+  .badge.amber { background: var(--tint-amber); }
+  .badge.coral { background: var(--tint-coral); }
+
+  .mini-btn {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 5px;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .mini-btn:hover { background: var(--tint-amber); }
+  .mini-btn.active { background: var(--ink); color: var(--bg); }
+
+  /* Floorplan Canvas */
+  .canvas-box {
+    padding: 14px;
+    background: var(--bg);
+  }
+
+  #roomCanvas {
+    width: 100%;
+    height: 360px;
+    display: block;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+  }
+
+  .legend-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 9px 14px;
+    border-top: 1.5px solid var(--border);
+    background: var(--bg-alt);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--ink-muted);
+  }
+
+  .legend-items {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    border: 1.2px solid var(--border);
+    display: inline-block;
+    margin-right: 4px;
+    vertical-align: -1px;
+  }
+
+  /* Telemetry KPIs */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  @media (max-width: 680px) {
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  .kpi-card {
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: var(--radius-sm);
+    box-shadow: 3px 3px 0 var(--shadow);
+    padding: 10px 11px;
+  }
+
+  .kpi-card.sage { background: var(--tint-sage); }
+  .kpi-card.amber { background: var(--tint-amber); }
+
+  .kpi-label {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  .kpi-val {
+    font-family: var(--font-mono);
+    font-size: 1.04rem;
+    font-weight: 800;
+    margin-top: 2px;
+  }
+
+  .kpi-sub {
+    font-size: 0.7rem;
+    color: var(--ink-muted);
+    margin-top: 2px;
+  }
+
+  /* Modes Spectrum Card */
+  .modes-card {
+    margin-top: 14px;
+  }
+
+  .modes-body {
+    padding: 12px 14px;
+  }
+
+  #modesCanvas {
+    width: 100%;
+    height: 125px;
+    display: block;
+    border: 1.5px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+  }
+
+  .tone-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+
+  /* Controls Column */
+  .controls-body {
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+
+  .ctrl-box {
+    background: var(--bg-alt);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 9px 11px;
+  }
+
+  .ctrl-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 5px;
+    gap: 8px;
+  }
+
+  .ctrl-label { font-size: 0.79rem; font-weight: 700; }
+  .ctrl-val { font-family: var(--font-mono); font-size: 0.84rem; font-weight: 800; }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent-amber);
+    cursor: pointer;
+    height: 6px;
+  }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .check-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .check-pill {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    background: var(--bg-alt);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .check-pill input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--accent-sage);
+    cursor: pointer;
+  }
+
+  .advisor-box {
+    background: var(--tint-sky);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    font-size: 0.77rem;
+  }
+
+  .advisor-head {
+    font-family: var(--font-mono);
+    font-size: 0.69rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .advisor-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  /* Modal & Toast */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(16, 14, 12, 0.56);
+    display: none;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 10vh;
+    z-index: 100;
+  }
+
+  .modal-backdrop.open { display: flex; }
+
+  .modal-panel {
+    width: min(540px, 92vw);
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 6px 6px 0 var(--shadow);
+    overflow: hidden;
+  }
+
+  .modal-search {
+    width: 100%;
+    padding: 13px 16px;
+    border: none;
+    border-bottom: 1.5px solid var(--border);
+    background: var(--bg-alt);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 0.88rem;
+    outline: none;
+  }
+
+  .modal-list { max-height: 330px; overflow-y: auto; padding: 6px; }
+
+  .cmd-item {
+    width: 100%;
+    text-align: left;
+    padding: 9px 11px;
+    border: 1.5px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .cmd-item:hover, .cmd-item.selected {
+    background: var(--tint-amber);
+    border-color: var(--border);
+  }
+
+  .cmd-name { font-weight: 700; font-size: 0.83rem; }
+  .cmd-meta { font-family: var(--font-mono); font-size: 0.69rem; color: var(--ink-muted); }
+
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: var(--ink);
+    color: var(--bg);
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    font-weight: 700;
+    padding: 9px 14px;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid var(--border);
+    box-shadow: 3px 3px 0 var(--shadow);
+    opacity: 0;
+    transform: translateY(10px);
+    pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+    z-index: 200;
+  }
+
+  .toast.show { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+      </div>
+      <div>
+        <h1>RoomSound Planner</h1>
+        <p>Acoustic Floorplan, First-Reflection Panels, RT60 Reverb &amp; Standing-Wave Modes</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn" id="cmdOpenBtn" type="button">Presets <span class="kbd">Ctrl+K</span></button>
+      <button class="btn" id="copySpecsBtn" type="button">Copy Placement Specs</button>
+      <button class="btn primary" id="exportPngBtn" type="button">Export Plan PNG</button>
+      <button class="btn" id="themeBtn" type="button">Dark Mode</button>
+    </div>
+  </header>
+
+  <nav class="preset-bar" aria-label="Room presets">
+    <span class="preset-label">Presets:</span>
+    <button class="pill active" data-preset="studio" type="button">Nearfield Studio (4.0m × 5.0m)</button>
+    <button class="pill" data-preset="dorm" type="button">Dorm / Bedroom Desk (3.2m × 3.8m)</button>
+    <button class="pill" data-preset="theater" type="button">Living Room Theater (4.8m × 6.2m)</button>
+    <button class="pill" data-preset="square" type="button">Square Room Warning (4.0m × 4.0m)</button>
+  </nav>
+
+  <main class="workspace-grid">
+    <!-- Left Column: Interactive Floorplan + KPIs + Room Modes Spectrum -->
+    <section>
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">Top-Down Acoustic Floorplan &amp; Reflection Rays</span>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            <button class="mini-btn" id="snap38Btn" type="button">Snap 38% Sweet Spot</button>
+            <button class="mini-btn" id="pauseBtn" type="button">Pause Waves</button>
+            <button class="mini-btn active" id="raysBtn" type="button">Reflection Rays</button>
+          </div>
+        </div>
+
+        <div class="canvas-box">
+          <canvas id="roomCanvas" width="760" height="360"></canvas>
+        </div>
+
+        <div class="legend-bar">
+          <div class="legend-items">
+            <span><span class="dot" style="background:var(--accent-sage);"></span>Stereo Triangle</span>
+            <span><span class="dot" style="background:var(--accent-coral);"></span>1st Reflection Points</span>
+            <span><span class="dot" style="background:var(--accent-amber);"></span>38% Sweet Line</span>
+            <span><span class="dot" style="background:var(--accent-sky);"></span>Acoustic Treatment</span>
+          </div>
+          <span id="panelMountHint">Side Panels: 1.24m from front wall</span>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card sage">
+          <div class="kpi-label">Stereo Angle</div>
+          <div class="kpi-val" id="kpiAngle">60.0°</div>
+          <div class="kpi-sub" id="kpiAngleSub">Ideal equilateral (60°)</div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="kpi-label">Est. RT60 Reverb</div>
+          <div class="kpi-val" id="kpiRt60">0.38 s</div>
+          <div class="kpi-sub" id="kpiRt60Sub">Tight studio clarity</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Lowest Bass Mode</div>
+          <div class="kpi-val" id="kpiMode1">34.3 Hz</div>
+          <div class="kpi-sub" id="kpiModeSub">Length fundamental</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">SBIR Front Null</div>
+          <div class="kpi-val" id="kpiSbir">143 Hz</div>
+          <div class="kpi-sub" id="kpiSbirSub">0.60m wall gap</div>
+        </div>
+      </div>
+
+      <div class="card modes-card">
+        <div class="card-head">
+          <span class="card-title">Axial Room Modes Spectrum (20 Hz – 220 Hz)</span>
+          <span class="badge" id="modeOverlapBadge">Well-Spaced Modes</span>
+        </div>
+        <div class="modes-body">
+          <canvas id="modesCanvas" width="740" height="125"></canvas>
+          <div class="tone-row">
+            <span style="font-family:var(--font-mono);font-size:0.71rem;color:var(--ink-muted);">Web Audio Room Test (safe low volume):</span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="mini-btn" id="playModeBtn" type="button">▶ Play Lowest Mode Tone</button>
+              <button class="mini-btn" id="playLRBtn" type="button">▶ L / R Stereo Ping</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: Room Dimensions, Speaker Geometry & Treatment -->
+    <aside class="card">
+      <div class="card-head">
+        <span class="card-title">Room &amp; Speaker Controls</span>
+        <span class="badge amber" id="roomVolBadge">56.0 m³</span>
+      </div>
+
+      <div class="controls-body">
+        <div class="two-col">
+          <div class="ctrl-box">
+            <div class="ctrl-top"><span class="ctrl-label">Width (W)</span><span class="ctrl-val" id="valW">4.0 m</span></div>
+            <input type="range" id="slW" min="2.4" max="7.5" step="0.1" value="4.0">
+          </div>
+          <div class="ctrl-box">
+            <div class="ctrl-top"><span class="ctrl-label">Length (L)</span><span class="ctrl-val" id="valL">5.0 m</span></div>
+            <input type="range" id="slL" min="2.5" max="9.0" step="0.1" value="5.0">
+          </div>
+        </div>
+
+        <div class="ctrl-box">
+          <div class="ctrl-top"><span class="ctrl-label">Ceiling Height (H)</span><span class="ctrl-val" id="valH">2.8 m</span></div>
+          <input type="range" id="slH" min="2.2" max="4.2" step="0.1" value="2.8">
+        </div>
+
+        <div class="ctrl-box">
+          <div class="ctrl-top"><span class="ctrl-label">Listener Depth (% of Length)</span><span class="ctrl-val" id="valListen">38% (1.90m)</span></div>
+          <input type="range" id="slListen" min="22" max="68" step="1" value="38">
+        </div>
+
+        <div class="two-col">
+          <div class="ctrl-box">
+            <div class="ctrl-top"><span class="ctrl-label">Speaker Spread</span><span class="ctrl-val" id="valSpread">1.50 m</span></div>
+            <input type="range" id="slSpread" min="0.8" max="3.4" step="0.05" value="1.50">
+          </div>
+          <div class="ctrl-box">
+            <div class="ctrl-top"><span class="ctrl-label">Front Wall Gap</span><span class="ctrl-val" id="valGap">0.60 m</span></div>
+            <input type="range" id="slGap" min="0.15" max="1.6" step="0.05" value="0.60">
+          </div>
+        </div>
+
+        <div class="ctrl-box">
+          <div class="ctrl-top"><span class="ctrl-label">Speaker Toe-In Angle</span><span class="ctrl-val" id="valToe">30°</span></div>
+          <input type="range" id="slToe" min="0" max="45" step="1" value="30">
+        </div>
+
+        <div style="font-family:var(--font-mono);font-size:0.7rem;font-weight:800;color:var(--ink-muted);text-transform:uppercase;margin-top:2px;">
+          Acoustic Treatment Checklist
+        </div>
+        <div class="check-grid">
+          <label class="check-pill"><input type="checkbox" id="chkBass" checked> Corner Bass Traps</label>
+          <label class="check-pill"><input type="checkbox" id="chkSide" checked> Side Wall Panels</label>
+          <label class="check-pill"><input type="checkbox" id="chkRug" checked> Thick Floor Rug</label>
+          <label class="check-pill"><input type="checkbox" id="chkCloud"> Ceiling Cloud</label>
+        </div>
+
+        <div class="advisor-box">
+          <div class="advisor-head">
+            <span>Acoustic Setup Verdict</span>
+            <span id="advisorTag">STUDIO READY</span>
+          </div>
+          <ul class="advisor-list" id="advisorList"></ul>
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<!-- Ctrl+K Command Palette -->
+<div class="modal-backdrop" id="cmdModal" role="dialog" aria-modal="true" aria-label="Quick RoomSound Presets">
+  <div class="modal-panel">
+    <input type="text" class="modal-search" id="cmdInput" placeholder="Search room presets, sweet spot, or audio tests... (Esc to close)">
+    <div class="modal-list" id="cmdList"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // --- DOM References & Toast (Declared first) ---
+  const toastEl = document.getElementById('toast');
+  const roomCanvas = document.getElementById('roomCanvas');
+  const rCtx = roomCanvas.getContext('2d');
+  const modesCanvas = document.getElementById('modesCanvas');
+  const mCtx = modesCanvas.getContext('2d');
+
+  const slW = document.getElementById('slW');
+  const slL = document.getElementById('slL');
+  const slH = document.getElementById('slH');
+  const slListen = document.getElementById('slListen');
+  const slSpread = document.getElementById('slSpread');
+  const slGap = document.getElementById('slGap');
+  const slToe = document.getElementById('slToe');
+
+  const valW = document.getElementById('valW');
+  const valL = document.getElementById('valL');
+  const valH = document.getElementById('valH');
+  const valListen = document.getElementById('valListen');
+  const valSpread = document.getElementById('valSpread');
+  const valGap = document.getElementById('valGap');
+  const valToe = document.getElementById('valToe');
+
+  const chkBass = document.getElementById('chkBass');
+  const chkSide = document.getElementById('chkSide');
+  const chkRug = document.getElementById('chkRug');
+  const chkCloud = document.getElementById('chkCloud');
+
+  const kpiAngle = document.getElementById('kpiAngle');
+  const kpiAngleSub = document.getElementById('kpiAngleSub');
+  const kpiRt60 = document.getElementById('kpiRt60');
+  const kpiRt60Sub = document.getElementById('kpiRt60Sub');
+  const kpiMode1 = document.getElementById('kpiMode1');
+  const kpiModeSub = document.getElementById('kpiModeSub');
+  const kpiSbir = document.getElementById('kpiSbir');
+  const kpiSbirSub = document.getElementById('kpiSbirSub');
+  const roomVolBadge = document.getElementById('roomVolBadge');
+  const panelMountHint = document.getElementById('panelMountHint');
+  const modeOverlapBadge = document.getElementById('modeOverlapBadge');
+  const advisorTag = document.getElementById('advisorTag');
+  const advisorList = document.getElementById('advisorList');
+
+  const snap38Btn = document.getElementById('snap38Btn');
+  const pauseBtn = document.getElementById('pauseBtn');
+  const raysBtn = document.getElementById('raysBtn');
+  const playModeBtn = document.getElementById('playModeBtn');
+  const playLRBtn = document.getElementById('playLRBtn');
+  const copySpecsBtn = document.getElementById('copySpecsBtn');
+  const exportPngBtn = document.getElementById('exportPngBtn');
+  const themeBtn = document.getElementById('themeBtn');
+
+  const cmdOpenBtn = document.getElementById('cmdOpenBtn');
+  const cmdModal = document.getElementById('cmdModal');
+  const cmdInput = document.getElementById('cmdInput');
+  const cmdList = document.getElementById('cmdList');
+
+  let toastTimer = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  // --- State & Presets ---
+  const SPEED_OF_SOUND = 343; // m/s
+  const state = {
+    W: 4.0, L: 5.0, H: 2.8,
+    listenPct: 38,
+    spread: 1.50,
+    gap: 0.60,
+    toe: 30,
+    bassTraps: true,
+    sidePanels: true,
+    rug: true,
+    cloud: false,
+    showRays: true,
+    paused: false,
+    wavePhase: 0
+  };
+
+  const PRESETS = {
+    studio:  { name: 'Nearfield Studio (4.0m × 5.0m)', W: 4.0, L: 5.0, H: 2.8, listenPct: 38, spread: 1.50, gap: 0.60, toe: 30, bassTraps: true, sidePanels: true, rug: true, cloud: false },
+    dorm:    { name: 'Dorm / Bedroom Desk (3.2m × 3.8m)', W: 3.2, L: 3.8, H: 2.6, listenPct: 36, spread: 1.15, gap: 0.35, toe: 28, bassTraps: false, sidePanels: false, rug: true, cloud: false },
+    theater: { name: 'Living Room Theater (4.8m × 6.2m)', W: 4.8, L: 6.2, H: 3.0, listenPct: 48, spread: 2.40, gap: 0.85, toe: 24, bassTraps: true, sidePanels: true, rug: true, cloud: true },
+    square:  { name: 'Square Room Warning (4.0m × 4.0m)', W: 4.0, L: 4.0, H: 2.7, listenPct: 50, spread: 1.60, gap: 0.45, toe: 25, bassTraps: false, sidePanels: false, rug: false, cloud: false }
+  };
+
+  // --- Acoustic Physics Calculations ---
+  function computeAcoustics() {
+    const { W, L, H, listenPct, gap } = state;
+    const maxSpread = Math.max(0.8, W - 0.5);
+    const spread = Math.min(state.spread, maxSpread);
+    const listenY = (listenPct / 100) * L;
+    const spkY = Math.min(gap, listenY - 0.5);
+
+    const dx = spread / 2;
+    const dy = Math.max(0.3, listenY - spkY);
+    const distToSpk = Math.hypot(dx, dy);
+    const halfAngleDeg = Math.atan2(dx, dy) * (180 / Math.PI);
+    const stereoAngle = halfAngleDeg * 2;
+
+    // First-reflection point on side wall using mirror-source geometry
+    // Left speaker at x = W/2 - spread/2, y = spkY; listener at x = W/2, y = listenY
+    const spkXLeft = W / 2 - spread / 2;
+    const listX = W / 2;
+    // Mirror across x = 0: mirrorX = -spkXLeft
+    const tRef = spkXLeft / (spkXLeft + listX);
+    const sideRefY = spkY + tRef * (listenY - spkY);
+
+    // Sabine RT60 estimate: RT60 = 0.161 * V / A
+    const vol = W * L * H;
+    const wallArea = 2 * (W * H + L * H);
+    const floorArea = W * L;
+    const ceilArea = W * L;
+    let A = wallArea * 0.08 + floorArea * (state.rug ? 0.34 : 0.06) + ceilArea * (state.cloud ? 0.38 : 0.06);
+    if (state.bassTraps) A += 4.2;
+    if (state.sidePanels) A += 3.6;
+    const rt60 = Math.max(0.16, (0.161 * vol) / Math.max(1, A));
+
+    // Axial room modes (1st, 2nd, 3rd harmonics up to 220 Hz)
+    const modes = [];
+    [['L', L, '#4586B8'], ['W', W, '#D45849'], ['H', H, '#8468B3']].forEach(([axis, dim, color]) => {
+      for (let n = 1; n <= 4; n++) {
+        const f = (n * SPEED_OF_SOUND) / (2 * dim);
+        if (f <= 220) modes.push({ axis, n, freq: f, color });
+      }
+    });
+    modes.sort((a, b) => a.freq - b.freq);
+
+    // Detect close mode stacking (within 4% frequency of another axis)
+    let stackedCount = 0;
+    for (let i = 1; i < modes.length; i++) {
+      if (modes[i].axis !== modes[i - 1].axis && Math.abs(modes[i].freq - modes[i - 1].freq) / modes[i].freq < 0.045) {
+        stackedCount++;
+      }
+    }
+
+    // Front wall SBIR quarter-wavelength null: f = c / (4 * gap)
+    const sbirHz = SPEED_OF_SOUND / (4 * Math.max(0.15, spkY));
+
+    return {
+      W, L, H, vol, spread, spkY, listenY, distToSpk,
+      stereoAngle, halfAngleDeg, sideRefY, rt60, modes, stackedCount, sbirHz
+    };
+  }
+
+  // --- Sync UI ---
+  function syncUI() {
+    const ac = computeAcoustics();
+    valW.textContent = `${state.W.toFixed(1)} m`;
+    valL.textContent = `${state.L.toFixed(1)} m`;
+    valH.textContent = `${state.H.toFixed(1)} m`;
+    valListen.textContent = `${state.listenPct}% (${ac.listenY.toFixed(2)}m)`;
+    valSpread.textContent = `${ac.spread.toFixed(2)} m`;
+    valGap.textContent = `${ac.spkY.toFixed(2)} m`;
+    valToe.textContent = `${state.toe}°`;
+    roomVolBadge.textContent = `${ac.vol.toFixed(1)} m³`;
+
+    kpiAngle.textContent = `${ac.stereoAngle.toFixed(1)}°`;
+    if (ac.stereoAngle >= 55 && ac.stereoAngle <= 65) kpiAngleSub.textContent = 'Ideal equilateral (60°)';
+    else if (ac.stereoAngle < 55) kpiAngleSub.textContent = 'Narrow — widen speakers';
+    else kpiAngleSub.textContent = 'Wide — move back or narrow';
+
+    kpiRt60.textContent = `${ac.rt60.toFixed(2)} s`;
+    kpiRt60Sub.textContent = ac.rt60 < 0.42 ? 'Tight studio clarity' : ac.rt60 < 0.65 ? 'Balanced living space' : 'Echoey — add absorption';
+
+    const lowest = ac.modes[0];
+    kpiMode1.textContent = `${lowest.freq.toFixed(1)} Hz`;
+    kpiModeSub.textContent = `${lowest.axis}-axis fundamental`;
+
+    kpiSbir.textContent = `${Math.round(ac.sbirHz)} Hz`;
+    kpiSbirSub.textContent = `${ac.spkY.toFixed(2)}m front wall gap`;
+
+    panelMountHint.textContent = `Mount Side Panels @ ${ac.sideRefY.toFixed(2)}m from front wall`;
+
+    if (ac.stackedCount >= 2) {
+      modeOverlapBadge.textContent = `${ac.stackedCount} Stacked Modes (Boomy)`;
+      modeOverlapBadge.className = 'badge coral';
+    } else if (ac.stackedCount === 1) {
+      modeOverlapBadge.textContent = '1 Minor Mode Overlap';
+      modeOverlapBadge.className = 'badge amber';
+    } else {
+      modeOverlapBadge.textContent = 'Well-Spaced Modes';
+      modeOverlapBadge.className = 'badge';
+    }
+
+    // Advisor notes
+    const notes = [];
+    if (Math.abs(state.listenPct - 38) <= 3) {
+      notes.push(`• Listening chair sits right on the 38% Rule sweet spot (${ac.listenY.toFixed(2)}m), avoiding major bass nulls.`);
+    } else if (Math.abs(state.listenPct - 50) <= 4) {
+      notes.push(`• Warning: Sitting near 50% room depth places your ears directly in the primary bass cancellation null.`);
+    } else {
+      notes.push(`• Try clicking "Snap 38% Sweet Spot" (${(state.L * 0.38).toFixed(2)}m) for smoother low-end response.`);
+    }
+
+    if (Math.abs(state.W - state.L) < 0.25) {
+      notes.push(`• Square room ratio (${state.W.toFixed(1)}m × ${state.L.toFixed(1)}m) stacks length & width bass resonances—corner bass traps strongly advised.`);
+    }
+
+    notes.push(`• Hang left/right absorption panels centered at ${ac.sideRefY.toFixed(2)}m from the front wall to kill early comb-filtering.`);
+
+    advisorTag.textContent = ac.rt60 < 0.45 && ac.stereoAngle >= 54 && ac.stereoAngle <= 66 ? 'OPTIMAL SETUP' : 'TWEAK RECOMMENDED';
+    advisorList.innerHTML = notes.map(n => `<li>${n}</li>`).join('');
+
+    drawModesSpectrum(ac);
+  }
+
+  // --- Draw Top-Down Room Floorplan ---
+  function drawRoom() {
+    const ac = computeAcoustics();
+    const CW = roomCanvas.width;
+    const CH = roomCanvas.height;
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+
+    rCtx.clearRect(0, 0, CW, CH);
+    const ink = isDark ? '#F5EFE6' : '#1D1B18';
+    const muted = isDark ? '#B5AA9C' : '#5C554B';
+
+    // Scale room cleanly into canvas (Front Wall on LEFT, Back Wall on RIGHT for wide landscape fit!)
+    const padX = 56, padY = 34;
+    const scale = Math.min((CW - padX * 2) / ac.L, (CH - padY * 2) / ac.W);
+    const rLenPx = ac.L * scale;
+    const rWidPx = ac.W * scale;
+    const ox = (CW - rLenPx) / 2;
+    const oy = (CH - rWidPx) / 2;
+
+    // Map room coordinates (depth y: 0..L along X axis, width x: 0..W along Y axis)
+    const toX = (depthM) => ox + depthM * scale;
+    const toY = (widthM) => oy + widthM * scale;
+
+    // Floor rug
+    if (state.rug) {
+      rCtx.fillStyle = isDark ? 'rgba(110, 192, 139, 0.12)' : 'rgba(78, 147, 104, 0.13)';
+      rCtx.strokeStyle = isDark ? '#4E7D5E' : '#85B897';
+      rCtx.lineWidth = 1.5;
+      rCtx.setLineDash([4, 3]);
+      rCtx.fillRect(toX(ac.spkY * 0.7), toY(ac.W * 0.18), (ac.listenY - ac.spkY * 0.3) * scale, ac.W * 0.64 * scale);
+      rCtx.strokeRect(toX(ac.spkY * 0.7), toY(ac.W * 0.18), (ac.listenY - ac.spkY * 0.3) * scale, ac.W * 0.64 * scale);
+      rCtx.setLineDash([]);
+    }
+
+    // Ceiling cloud indicator
+    if (state.cloud) {
+      rCtx.strokeStyle = isDark ? '#65A7DB' : '#4586B8';
+      rCtx.lineWidth = 1.5;
+      rCtx.setLineDash([6, 4]);
+      rCtx.strokeRect(toX(ac.spkY + 0.2), toY(ac.W * 0.32), (ac.listenY - ac.spkY) * 0.85 * scale, ac.W * 0.36 * scale);
+      rCtx.setLineDash([]);
+    }
+
+    // Room outer walls
+    rCtx.strokeStyle = ink;
+    rCtx.lineWidth = 3;
+    rCtx.strokeRect(ox, oy, rLenPx, rWidPx);
+
+    // Dimension labels
+    rCtx.fillStyle = muted;
+    rCtx.font = 'bold 11px monospace';
+    rCtx.textAlign = 'center';
+    rCtx.fillText(`Front Wall (${ac.W.toFixed(1)}m)`, ox - 14, oy + rWidPx / 2);
+    rCtx.fillText(`Room Length: ${ac.L.toFixed(1)} m`, ox + rLenPx / 2, oy - 12);
+
+    // 38% Sweet Spot Vertical Line
+    const sweetX = toX(ac.L * 0.38);
+    rCtx.save();
+    rCtx.strokeStyle = isDark ? '#F0B254' : '#E5A03D';
+    rCtx.lineWidth = 1.8;
+    rCtx.setLineDash([5, 4]);
+    rCtx.beginPath();
+    rCtx.moveTo(sweetX, oy);
+    rCtx.lineTo(sweetX, oy + rWidPx);
+    rCtx.stroke();
+    rCtx.fillStyle = isDark ? '#F0B254' : '#B8761A';
+    rCtx.font = 'bold 10px monospace';
+    rCtx.fillText('38% SWEET LINE', sweetX, oy + rWidPx + 15);
+    rCtx.restore();
+
+    // Corner Bass Traps (4 triangles)
+    if (state.bassTraps) {
+      const bt = Math.min(28, scale * 0.42);
+      rCtx.fillStyle = isDark ? '#4586B8' : '#65A7DB';
+      const corners = [
+        [[ox, oy], [ox + bt, oy], [ox, oy + bt]],
+        [[ox + rLenPx, oy], [ox + rLenPx - bt, oy], [ox + rLenPx, oy + bt]],
+        [[ox, oy + rWidPx], [ox + bt, oy + rWidPx], [ox, oy + rWidPx - bt]],
+        [[ox + rLenPx, oy + rWidPx], [ox + rLenPx - bt, oy + rWidPx], [ox + rLenPx, oy + rWidPx - bt]]
+      ];
+      corners.forEach(tri => {
+        rCtx.beginPath();
+        rCtx.moveTo(tri[0][0], tri[0][1]);
+        rCtx.lineTo(tri[1][0], tri[1][1]);
+        rCtx.lineTo(tri[2][0], tri[2][1]);
+        rCtx.closePath();
+        rCtx.fill();
+      });
+    }
+
+    // Speaker & Listener Positions
+    const spkX = toX(ac.spkY);
+    const spkYL = toY(ac.W / 2 - ac.spread / 2);
+    const spkYR = toY(ac.W / 2 + ac.spread / 2);
+    const listX = toX(ac.listenY);
+    const listY = toY(ac.W / 2);
+
+    // Side-wall first reflection panels
+    const refX = toX(ac.sideRefY);
+    if (state.sidePanels) {
+      rCtx.fillStyle = isDark ? '#65A7DB' : '#4586B8';
+      rCtx.fillRect(refX - 24, oy - 3, 48, 7);
+      rCtx.fillRect(refX - 24, oy + rWidPx - 4, 48, 7);
+    }
+
+    // First-Reflection Bounce Rays
+    if (state.showRays) {
+      rCtx.save();
+      rCtx.strokeStyle = isDark ? 'rgba(235, 115, 101, 0.72)' : 'rgba(212, 88, 73, 0.72)';
+      rCtx.lineWidth = 1.6;
+      rCtx.setLineDash([4, 4]);
+      // Top wall reflection (Left speaker -> Top Wall -> Listener)
+      rCtx.beginPath();
+      rCtx.moveTo(spkX, spkYL);
+      rCtx.lineTo(refX, oy);
+      rCtx.lineTo(listX, listY);
+      rCtx.stroke();
+      // Bottom wall reflection (Right speaker -> Bottom Wall -> Listener)
+      rCtx.beginPath();
+      rCtx.moveTo(spkX, spkYR);
+      rCtx.lineTo(refX, oy + rWidPx);
+      rCtx.lineTo(listX, listY);
+      rCtx.stroke();
+      rCtx.restore();
+
+      // Reflection point dots
+      [oy, oy + rWidPx].forEach(ry => {
+        rCtx.fillStyle = '#D45849';
+        rCtx.beginPath();
+        rCtx.arc(refX, ry, 5, 0, Math.PI * 2);
+        rCtx.fill();
+      });
+    }
+
+    // Animated Sound Wave Arcs radiating from speakers
+    const toeRad = (state.toe * Math.PI) / 180;
+    [
+      { x: spkX, y: spkYL, dir: toeRad },
+      { x: spkX, y: spkYR, dir: -toeRad }
+    ].forEach(sp => {
+      for (let w = 0; w < 3; w++) {
+        const p = (state.wavePhase + w / 3) % 1;
+        const rad = 14 + p * (ac.distToSpk * scale * 0.92);
+        rCtx.strokeStyle = `rgba(78, 147, 104, ${(1 - p) * 0.52})`;
+        rCtx.lineWidth = 2;
+        rCtx.beginPath();
+        rCtx.arc(sp.x, sp.y, rad, sp.dir - 0.36, sp.dir + 0.36);
+        rCtx.stroke();
+      }
+    });
+
+    // Equilateral Stereo Triangle
+    rCtx.save();
+    rCtx.strokeStyle = isDark ? '#6EC08B' : '#4E9368';
+    rCtx.lineWidth = 2.2;
+    rCtx.beginPath();
+    rCtx.moveTo(spkX, spkYL);
+    rCtx.lineTo(listX, listY);
+    rCtx.lineTo(spkX, spkYR);
+    rCtx.closePath();
+    rCtx.stroke();
+    rCtx.restore();
+
+    // Draw Left & Right Speakers (rotated by Toe-In)
+    function drawSpeaker(x, y, ang, lbl) {
+      rCtx.save();
+      rCtx.translate(x, y);
+      rCtx.rotate(ang);
+      rCtx.fillStyle = '#E5A03D';
+      rCtx.strokeStyle = ink;
+      rCtx.lineWidth = 2;
+      rCtx.fillRect(-10, -12, 20, 24);
+      rCtx.strokeRect(-10, -12, 20, 24);
+      rCtx.fillStyle = ink;
+      rCtx.fillRect(6, -8, 4, 16);
+      rCtx.restore();
+      rCtx.fillStyle = ink;
+      rCtx.font = 'bold 10px monospace';
+      rCtx.textAlign = 'center';
+      rCtx.fillText(lbl, x - 20, y + 4);
+    }
+    drawSpeaker(spkX, spkYL, toeRad, 'L');
+    drawSpeaker(spkX, spkYR, -toeRad, 'R');
+
+    // Draw Listener Head / Sweet Spot Chair
+    rCtx.save();
+    rCtx.fillStyle = isDark ? '#F5EFE6' : '#1D1B18';
+    rCtx.beginPath();
+    rCtx.arc(listX, listY, 12, 0, Math.PI * 2);
+    rCtx.fill();
+    rCtx.fillStyle = '#E5A03D';
+    rCtx.beginPath();
+    rCtx.arc(listX - 6, listY, 4.5, 0, Math.PI * 2);
+    rCtx.fill();
+    rCtx.fillStyle = ink;
+    rCtx.font = 'bold 10px monospace';
+    rCtx.textAlign = 'left';
+    rCtx.fillText(`YOU (${ac.stereoAngle.toFixed(0)}°)`, listX + 16, listY + 4);
+    rCtx.restore();
+  }
+
+  // --- Draw Axial Room Modes Spectrum ---
+  function drawModesSpectrum(ac) {
+    const W = modesCanvas.width;
+    const H = modesCanvas.height;
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    mCtx.clearRect(0, 0, W, H);
+
+    const pad = { left: 32, right: 16, top: 18, bottom: 24 };
+    const plotW = W - pad.left - pad.right;
+    const plotH = H - pad.top - pad.bottom;
+
+    const xForHz = (hz) => pad.left + ((hz - 20) / 200) * plotW;
+
+    // Frequency gridlines
+    mCtx.font = '10px monospace';
+    mCtx.textAlign = 'center';
+    [40, 80, 120, 160, 200].forEach(hz => {
+      const x = xForHz(hz);
+      mCtx.strokeStyle = isDark ? '#35302A' : '#E3D8C8';
+      mCtx.lineWidth = 1;
+      mCtx.beginPath();
+      mCtx.moveTo(x, pad.top);
+      mCtx.lineTo(x, H - pad.bottom);
+      mCtx.stroke();
+      mCtx.fillStyle = isDark ? '#B5AA9C' : '#5C554B';
+      mCtx.fillText(`${hz}Hz`, x, H - 7);
+    });
+
+    // Mode bars (taller for fundamental n=1, shorter for harmonics)
+    ac.modes.forEach(m => {
+      const x = xForHz(m.freq);
+      const h = plotH * (m.n === 1 ? 0.92 : m.n === 2 ? 0.65 : 0.42);
+      mCtx.fillStyle = m.color;
+      mCtx.fillRect(x - 3, H - pad.bottom - h, 6, h);
+      if (m.n === 1) {
+        mCtx.fillStyle = isDark ? '#F5EFE6' : '#1D1B18';
+        mCtx.font = 'bold 9px monospace';
+        mCtx.fillText(`${m.axis}1:${Math.round(m.freq)}`, x, H - pad.bottom - h - 5);
+      }
+    });
+  }
+
+  // --- Web Audio Safe Tone Generators ---
+  let audioCtx = null;
+  function getAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+
+  playModeBtn.addEventListener('click', () => {
+    const actx = getAudio();
+    if (!actx) { showToast('Web Audio unavailable'); return; }
+    const freq = computeAcoustics().modes[0].freq;
+    const osc = actx.createOscillator();
+    const gain = actx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = Math.max(40, freq);
+    gain.gain.setValueAtTime(0.001, actx.currentTime);
+    gain.gain.linearRampToValueAtTime(0.14, actx.currentTime + 0.08);
+    gain.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 1.1);
+    osc.connect(gain).connect(actx.destination);
+    osc.start();
+    osc.stop(actx.currentTime + 1.15);
+    showToast(`Playing ${Math.round(freq)} Hz bass mode tone`);
+  });
+
+  playLRBtn.addEventListener('click', () => {
+    const actx = getAudio();
+    if (!actx) { showToast('Web Audio unavailable'); return; }
+    const playPing = (panVal, delay, hz) => {
+      const osc = actx.createOscillator();
+      const gain = actx.createGain();
+      const panner = actx.createStereoPanner ? actx.createStereoPanner() : null;
+      osc.type = 'triangle';
+      osc.frequency.value = hz;
+      const t0 = actx.currentTime + delay;
+      gain.gain.setValueAtTime(0.001, t0);
+      gain.gain.linearRampToValueAtTime(0.12, t0 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.35);
+      if (panner) {
+        panner.pan.value = panVal;
+        osc.connect(gain).connect(panner).connect(actx.destination);
+      } else {
+        osc.connect(gain).connect(actx.destination);
+      }
+      osc.start(t0);
+      osc.stop(t0 + 0.38);
+    };
+    playPing(-1, 0, 523.25);
+    playPing(1, 0.42, 659.25);
+    showToast('Played Left → Right stereo ping');
+  });
+
+  // --- Controls Wiring ---
+  function loadPreset(key) {
+    const p = PRESETS[key];
+    if (!p) return;
+    Object.assign(state, p);
+    slW.value = state.W; slL.value = state.L; slH.value = state.H;
+    slListen.value = state.listenPct; slSpread.value = state.spread;
+    slGap.value = state.gap; slToe.value = state.toe;
+    chkBass.checked = state.bassTraps; chkSide.checked = state.sidePanels;
+    chkRug.checked = state.rug; chkCloud.checked = state.cloud;
+    document.querySelectorAll('[data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === key));
+    syncUI();
+    showToast(`Loaded: ${p.name}`);
+  }
+
+  document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => loadPreset(b.dataset.preset)));
+
+  slW.addEventListener('input', () => { state.W = Number(slW.value); syncUI(); });
+  slL.addEventListener('input', () => { state.L = Number(slL.value); syncUI(); });
+  slH.addEventListener('input', () => { state.H = Number(slH.value); syncUI(); });
+  slListen.addEventListener('input', () => { state.listenPct = Number(slListen.value); syncUI(); });
+  slSpread.addEventListener('input', () => { state.spread = Number(slSpread.value); syncUI(); });
+  slGap.addEventListener('input', () => { state.gap = Number(slGap.value); syncUI(); });
+  slToe.addEventListener('input', () => { state.toe = Number(slToe.value); syncUI(); });
+
+  chkBass.addEventListener('change', () => { state.bassTraps = chkBass.checked; syncUI(); });
+  chkSide.addEventListener('change', () => { state.sidePanels = chkSide.checked; syncUI(); });
+  chkRug.addEventListener('change', () => { state.rug = chkRug.checked; syncUI(); });
+  chkCloud.addEventListener('change', () => { state.cloud = chkCloud.checked; syncUI(); });
+
+  snap38Btn.addEventListener('click', () => {
+    state.listenPct = 38;
+    slListen.value = 38;
+    syncUI();
+    showToast('Snapped listener to 38% Rule sweet spot');
+  });
+
+  pauseBtn.addEventListener('click', () => {
+    state.paused = !state.paused;
+    pauseBtn.textContent = state.paused ? 'Resume Waves' : 'Pause Waves';
+    pauseBtn.classList.toggle('active', state.paused);
+  });
+
+  raysBtn.addEventListener('click', () => {
+    state.showRays = !state.showRays;
+    raysBtn.classList.toggle('active', state.showRays);
+  });
+
+  copySpecsBtn.addEventListener('click', () => {
+    const ac = computeAcoustics();
+    const txt = [
+      `RoomSound Acoustic Placement Specs`,
+      `• Room: ${ac.W.toFixed(1)}m W × ${ac.L.toFixed(1)}m L × ${ac.H.toFixed(1)}m H (${ac.vol.toFixed(1)} m³)`,
+      `• Listener Depth: ${ac.listenY.toFixed(2)}m from front wall (${state.listenPct}%)`,
+      `• Speakers: ${ac.spread.toFixed(2)}m apart, ${ac.spkY.toFixed(2)}m from front wall, ${state.toe}° toe-in (${ac.stereoAngle.toFixed(1)}° triangle)`,
+      `• 1st-Reflection Side Panels: Mount centered at ${ac.sideRefY.toFixed(2)}m from front wall`,
+      `• Est. RT60: ${ac.rt60.toFixed(2)}s | Lowest Mode: ${ac.modes[0].freq.toFixed(1)} Hz`
+    ].join('\n');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(() => showToast('Placement specs copied!')).catch(() => showToast('Specs ready'));
+    } else showToast('Clipboard unavailable');
+  });
+
+  exportPngBtn.addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.download = `roomsound-plan-${state.W}x${state.L}m.png`;
+    a.href = roomCanvas.toDataURL('image/png');
+    a.click();
+    showToast('Exported floorplan PNG!');
+  });
+
+  // Theme Toggle
+  function applyTheme(dark) {
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    themeBtn.textContent = dark ? 'Light Mode' : 'Dark Mode';
+    try { localStorage.setItem('roomsound-theme', dark ? 'dark' : 'light'); } catch (_) {}
+    syncUI();
+    drawRoom();
+  }
+  themeBtn.addEventListener('click', () => applyTheme(document.documentElement.getAttribute('data-theme') !== 'dark'));
+  try {
+    if (localStorage.getItem('roomsound-theme') === 'dark') applyTheme(true);
+  } catch (_) {}
+
+  // Ctrl+K Palette
+  const COMMANDS = [
+    ...Object.entries(PRESETS).map(([k, p]) => ({ name: p.name, meta: 'Load acoustic preset', run: () => loadPreset(k) })),
+    { name: 'Snap Listener to 38% Rule', meta: 'Avoid primary bass nulls', run: () => snap38Btn.click() },
+    { name: 'Play Lowest Room Mode Tone', meta: 'Safe sine wave test', run: () => playModeBtn.click() },
+    { name: 'Play L / R Stereo Ping', meta: 'Check speaker panning', run: () => playLRBtn.click() },
+    { name: 'Copy Placement Specs', meta: 'Exact meter coordinates', run: () => copySpecsBtn.click() },
+    { name: 'Toggle Dark / Light Mode', meta: 'Warm Paper / Espresso Dark', run: () => themeBtn.click() }
+  ];
+
+  function renderCmdList(q) {
+    const query = q.trim().toLowerCase();
+    const hits = COMMANDS.filter(c => c.name.toLowerCase().includes(query) || c.meta.toLowerCase().includes(query));
+    cmdList.innerHTML = '';
+    hits.forEach((cmd, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'cmd-item' + (idx === 0 ? ' selected' : '');
+      btn.innerHTML = `<span class="cmd-name">${cmd.name}</span><span class="cmd-meta">${cmd.meta}</span>`;
+      btn.addEventListener('click', () => { closeCmdModal(); cmd.run(); });
+      cmdList.appendChild(btn);
+    });
+  }
+
+  function openCmdModal() { cmdModal.classList.add('open'); cmdInput.value = ''; renderCmdList(''); cmdInput.focus(); }
+  function closeCmdModal() { cmdModal.classList.remove('open'); }
+
+  cmdOpenBtn.addEventListener('click', openCmdModal);
+  cmdModal.addEventListener('click', (e) => { if (e.target === cmdModal) closeCmdModal(); });
+  cmdInput.addEventListener('input', () => renderCmdList(cmdInput.value));
+  cmdInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeCmdModal();
+    if (e.key === 'Enter') { const first = cmdList.querySelector('.cmd-item'); if (first) first.click(); }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      if (cmdModal.classList.contains('open')) closeCmdModal();
+      else openCmdModal();
+    } else if (e.key === 'Escape' && cmdModal.classList.contains('open')) {
+      closeCmdModal();
+    }
+  });
+
+  // Boot & lightweight 30fps wave loop
+  syncUI();
+  drawRoom();
+
+  let lastTs = performance.now();
+  function tick(ts) {
+    const dt = (ts - lastTs) / 1000;
+    if (dt >= 0.032) {
+      lastTs = ts;
+      if (!state.paused) {
+        state.wavePhase = (state.wavePhase + Math.min(0.05, dt) * 0.42) % 1;
+      }
+      drawRoom();
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

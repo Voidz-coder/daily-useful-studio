@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CPU Scheduler &amp; Gantt Lab — Interactive OS Process Scheduling Simulator</title>
+<style>
+  :root {
+    --bg: #FAF3E9;
+    --bg-alt: #F3E9DA;
+    --surface: #FBF7F1;
+    --surface-2: #EFE5D5;
+    --ink: #1D1B18;
+    --ink-muted: #5C554B;
+    --border: #1D1B18;
+    --shadow: #1D1B18;
+    --accent-amber: #E5A03D;
+    --accent-sage: #4E9368;
+    --accent-sky: #4586B8;
+    --accent-coral: #D45849;
+    --accent-lavender: #8468B3;
+    --tint-amber: #FBEBD0;
+    --tint-sage: #DEF0E4;
+    --tint-sky: #DDEBF6;
+    --tint-coral: #F9DFDC;
+    --tint-lavender: #ECE5F6;
+    --font-sans: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+
+  [data-theme="dark"] {
+    --bg: #1A1816;
+    --bg-alt: #221F1C;
+    --surface: #27231F;
+    --surface-2: #312C27;
+    --ink: #F5EFE6;
+    --ink-muted: #B5AA9C;
+    --border: #4A433B;
+    --shadow: #0D0C0B;
+    --accent-amber: #F0B254;
+    --accent-sage: #6EC08B;
+    --accent-sky: #65A7DB;
+    --accent-coral: #EB7365;
+    --accent-lavender: #A78CD4;
+    --tint-amber: #3A2E1E;
+    --tint-sage: #1F3527;
+    --tint-sky: #1E2E3B;
+    --tint-coral: #3A2320;
+    --tint-lavender: #2D2538;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font-sans);
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app-shell {
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 16px 20px 36px;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-bottom: 14px;
+    margin-bottom: 14px;
+    border-bottom: 2px solid var(--border);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .brand-mark {
+    width: 40px;
+    height: 40px;
+    border-radius: 9px;
+    background: var(--accent-amber);
+    border: 2px solid var(--border);
+    box-shadow: 3px 3px 0 var(--shadow);
+    display: grid;
+    place-items: center;
+    color: #1D1B18;
+    flex-shrink: 0;
+  }
+
+  .brand h1 {
+    font-size: 1.25rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+
+  .brand p {
+    font-size: 0.77rem;
+    color: var(--ink-muted);
+    font-family: var(--font-mono);
+  }
+
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 7px 11px;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 2px 2px 0 var(--shadow);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: transform 0.08s ease, box-shadow 0.08s ease;
+    white-space: nowrap;
+  }
+
+  .btn:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--shadow); }
+  .btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--shadow); }
+  .btn.primary { background: var(--accent-amber); color: #1D1B18; }
+
+  .kbd {
+    font-size: 0.67rem;
+    padding: 1px 5px;
+    border: 1px solid currentColor;
+    border-radius: 4px;
+    opacity: 0.75;
+  }
+
+  /* Algorithm & Preset Bar */
+  .nav-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+
+  .algo-tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .tab-btn {
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    font-weight: 800;
+    padding: 7px 12px;
+    border-radius: var(--radius-sm);
+    border: 2px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .tab-btn.active {
+    background: var(--ink);
+    color: var(--bg);
+    box-shadow: 3px 3px 0 var(--accent-amber);
+  }
+
+  .preset-strip {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+
+  .pill {
+    font-family: var(--font-mono);
+    font-size: 0.71rem;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .pill:hover { background: var(--tint-amber); }
+
+  /* Card Base */
+  .card {
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 4px 4px 0 var(--shadow);
+    overflow: hidden;
+  }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 14px;
+    background: var(--bg-alt);
+    border-bottom: 1.5px solid var(--border);
+    flex-wrap: wrap;
+  }
+
+  .card-title {
+    font-size: 0.8rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .badge {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1.5px solid var(--border);
+    background: var(--tint-sky);
+  }
+
+  .badge.sage { background: var(--tint-sage); }
+  .badge.amber { background: var(--tint-amber); }
+
+  .mini-btn {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 5px;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .mini-btn:hover { background: var(--tint-amber); }
+  .mini-btn.active { background: var(--ink); color: var(--bg); }
+
+  /* Gantt Timeline Card */
+  .gantt-wrap {
+    padding: 14px;
+  }
+
+  #ganttCanvas {
+    width: 100%;
+    height: 150px;
+    display: block;
+    border: 1.5px solid var(--border);
+    border-radius: 7px;
+    background: var(--bg);
+  }
+
+  .live-state-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    border-top: 1.5px solid var(--border);
+    background: var(--bg-alt);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+  }
+
+  .queue-chips {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .p-chip {
+    padding: 2px 7px;
+    border-radius: 4px;
+    border: 1.5px solid var(--border);
+    font-weight: 800;
+    font-size: 0.72rem;
+    color: #1D1B18;
+  }
+
+  /* KPI Strip */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin: 14px 0;
+  }
+
+  @media (max-width: 720px) {
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  .kpi-card {
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: var(--radius-sm);
+    box-shadow: 3px 3px 0 var(--shadow);
+    padding: 10px 12px;
+  }
+
+  .kpi-card.sage { background: var(--tint-sage); }
+  .kpi-card.amber { background: var(--tint-amber); }
+
+  .kpi-label {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  .kpi-val {
+    font-family: var(--font-mono);
+    font-size: 1.12rem;
+    font-weight: 800;
+    margin-top: 2px;
+  }
+
+  .kpi-sub {
+    font-size: 0.7rem;
+    color: var(--ink-muted);
+    margin-top: 2px;
+  }
+
+  /* Bottom 2-Column Layout */
+  .bottom-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(300px, 0.9fr);
+    gap: 18px;
+    align-items: start;
+  }
+
+  @media (max-width: 980px) {
+    .bottom-grid { grid-template-columns: 1fr; }
+  }
+
+  /* Process Table */
+  .table-scroll {
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+  }
+
+  th {
+    background: var(--bg-alt);
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1.5px solid var(--border);
+    font-weight: 800;
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--surface-2);
+    white-space: nowrap;
+  }
+
+  .num-cell {
+    width: 58px;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 4px 6px;
+    border-radius: 4px;
+    border: 1.5px solid var(--border);
+    background: var(--bg);
+    color: var(--ink);
+    text-align: center;
+  }
+
+  .quantum-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-weight: 700;
+  }
+
+  /* Comparison Panel */
+  .comp-body {
+    padding: 13px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .comp-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .comp-top {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-weight: 700;
+  }
+
+  .comp-track {
+    height: 16px;
+    background: var(--bg-alt);
+    border: 1.5px solid var(--border);
+    border-radius: 5px;
+    overflow: hidden;
+  }
+
+  .comp-fill {
+    height: 100%;
+    background: var(--accent-sky);
+    transition: width 0.2s ease;
+  }
+
+  .comp-fill.winner { background: var(--accent-sage); }
+  .comp-fill.current { background: var(--accent-amber); }
+
+  /* Modal & Toast */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(16, 14, 12, 0.56);
+    display: none;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 10vh;
+    z-index: 100;
+  }
+
+  .modal-backdrop.open { display: flex; }
+
+  .modal-panel {
+    width: min(540px, 92vw);
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 6px 6px 0 var(--shadow);
+    overflow: hidden;
+  }
+
+  .modal-search {
+    width: 100%;
+    padding: 13px 16px;
+    border: none;
+    border-bottom: 1.5px solid var(--border);
+    background: var(--bg-alt);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 0.88rem;
+    outline: none;
+  }
+
+  .modal-list { max-height: 330px; overflow-y: auto; padding: 6px; }
+
+  .cmd-item {
+    width: 100%;
+    text-align: left;
+    padding: 9px 11px;
+    border: 1.5px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .cmd-item:hover, .cmd-item.selected {
+    background: var(--tint-amber);
+    border-color: var(--border);
+  }
+
+  .cmd-name { font-weight: 700; font-size: 0.83rem; }
+  .cmd-meta { font-family: var(--font-mono); font-size: 0.69rem; color: var(--ink-muted); }
+
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: var(--ink);
+    color: var(--bg);
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    font-weight: 700;
+    padding: 9px 14px;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid var(--border);
+    box-shadow: 3px 3px 0 var(--shadow);
+    opacity: 0;
+    transform: translateY(10px);
+    pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+    z-index: 200;
+  }
+
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+          <rect x="9" y="9" width="6" height="6"></rect>
+          <line x1="9" y1="1" x2="9" y2="4"></line>
+          <line x1="15" y1="1" x2="15" y2="4"></line>
+          <line x1="9" y1="20" x2="9" y2="23"></line>
+          <line x1="15" y1="20" x2="15" y2="23"></line>
+          <line x1="20" y1="9" x2="23" y2="9"></line>
+          <line x1="20" y1="14" x2="23" y2="14"></line>
+          <line x1="1" y1="9" x2="4" y2="9"></line>
+          <line x1="1" y1="14" x2="4" y2="14"></line>
+        </svg>
+      </div>
+      <div>
+        <h1>CPU Scheduler &amp; Gantt Lab</h1>
+        <p>Interactive OS Process Scheduling Simulator · FCFS, SJF, SRTF, Round Robin &amp; Priority</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn" id="cmdOpenBtn" type="button">Presets <span class="kbd">Ctrl+K</span></button>
+      <button class="btn" id="copyMdBtn" type="button">Copy Markdown Table</button>
+      <button class="btn primary" id="exportPngBtn" type="button">Export Gantt PNG</button>
+      <button class="btn" id="themeBtn" type="button">Dark Mode</button>
+    </div>
+  </header>
+
+  <div class="nav-row">
+    <div class="algo-tabs" role="tablist">
+      <button class="tab-btn active" data-algo="RR" type="button">Round Robin</button>
+      <button class="tab-btn" data-algo="FCFS" type="button">FCFS</button>
+      <button class="tab-btn" data-algo="SJF" type="button">SJF</button>
+      <button class="tab-btn" data-algo="SRTF" type="button">SRTF (Preemptive)</button>
+      <button class="tab-btn" data-algo="PRIO" type="button">Priority</button>
+    </div>
+    <div class="preset-strip">
+      <button class="pill" data-preset="balanced" type="button">Balanced Mix</button>
+      <button class="pill" data-preset="convoy" type="button">FCFS Convoy Trap</button>
+      <button class="pill" data-preset="srtf" type="button">SRTF Preemption</button>
+      <button class="pill" data-preset="prio" type="button">Priority Exam Set</button>
+    </div>
+  </div>
+
+  <!-- Live Animated Gantt Chart -->
+  <section class="card">
+    <div class="card-head">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <span class="card-title">Live Gantt Chart Timeline</span>
+        <div class="quantum-box" id="quantumWrap">
+          <span>Quantum q =</span>
+          <input type="range" id="slQuantum" min="1" max="8" step="1" value="2" style="width:90px;accent-color:var(--accent-amber);">
+          <strong id="valQuantum">2</strong>
+        </div>
+      </div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;">
+        <button class="mini-btn" id="playPauseBtn" type="button">Pause</button>
+        <button class="mini-btn" id="stepBtn" type="button">Step +1</button>
+        <button class="mini-btn" id="replayBtn" type="button">Replay</button>
+        <button class="mini-btn" data-speed="0.5" type="button">0.5x</button>
+        <button class="mini-btn active" data-speed="1" type="button">1.0x</button>
+        <button class="mini-btn" data-speed="1.5" type="button">1.5x</button>
+      </div>
+    </div>
+
+    <div class="gantt-wrap">
+      <canvas id="ganttCanvas" width="1240" height="150"></canvas>
+    </div>
+
+    <div class="live-state-bar">
+      <div>Clock: <strong id="clockReadout">t = 0</strong> &nbsp;|&nbsp; Running: <strong id="runningReadout">IDLE</strong></div>
+      <div class="queue-chips" id="readyQueueChips"><span>Ready Queue:</span></div>
+    </div>
+  </section>
+
+  <!-- 4 Aggregate Metrics -->
+  <section class="kpi-grid">
+    <div class="kpi-card sage">
+      <div class="kpi-label">Avg Waiting Time</div>
+      <div class="kpi-val" id="kpiWt">0.00 ms</div>
+      <div class="kpi-sub">Time spent in ready queue</div>
+    </div>
+    <div class="kpi-card amber">
+      <div class="kpi-label">Avg Turnaround Time</div>
+      <div class="kpi-val" id="kpiTat">0.00 ms</div>
+      <div class="kpi-sub">Completion − Arrival</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">CPU Utilization</div>
+      <div class="kpi-val" id="kpiUtil">100%</div>
+      <div class="kpi-sub" id="kpiMakespan">Total makespan: 0 ms</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Context Switches</div>
+      <div class="kpi-val" id="kpiSwitches">0</div>
+      <div class="kpi-sub" id="kpiAlgoSub">Round Robin (q=2)</div>
+    </div>
+  </section>
+
+  <!-- Bottom 2 Columns: Editable Process Table + All-Algorithms Comparison -->
+  <main class="bottom-grid">
+    <section class="card">
+      <div class="card-head">
+        <span class="card-title">Process Table &amp; Computed Exam Metrics</span>
+        <button class="mini-btn" id="addProcBtn" type="button">+ Add Process</button>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>PID</th>
+              <th>Arrival (AT)</th>
+              <th>Burst (BT)</th>
+              <th>Priority (1=Hi)</th>
+              <th>CT</th>
+              <th>TAT</th>
+              <th>WT</th>
+              <th>RT</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="procBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <aside class="card">
+      <div class="card-head">
+        <span class="card-title">All-Algorithms Comparison (Avg WT)</span>
+        <span class="badge sage" id="bestAlgoBadge">Best: SRTF</span>
+      </div>
+      <div class="comp-body" id="compBody"></div>
+    </aside>
+  </main>
+</div>
+
+<!-- Ctrl+K Command Palette -->
+<div class="modal-backdrop" id="cmdModal" role="dialog" aria-modal="true" aria-label="Quick Scheduler Commands">
+  <div class="modal-panel">
+    <input type="text" class="modal-search" id="cmdInput" placeholder="Search algorithms, exam presets, or exports... (Esc to close)">
+    <div class="modal-list" id="cmdList"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // --- DOM References & Toast (Declared first) ---
+  const toastEl = document.getElementById('toast');
+  const ganttCanvas = document.getElementById('ganttCanvas');
+  const gCtx = ganttCanvas.getContext('2d');
+  const quantumWrap = document.getElementById('quantumWrap');
+  const slQuantum = document.getElementById('slQuantum');
+  const valQuantum = document.getElementById('valQuantum');
+
+  const clockReadout = document.getElementById('clockReadout');
+  const runningReadout = document.getElementById('runningReadout');
+  const readyQueueChips = document.getElementById('readyQueueChips');
+
+  const kpiWt = document.getElementById('kpiWt');
+  const kpiTat = document.getElementById('kpiTat');
+  const kpiUtil = document.getElementById('kpiUtil');
+  const kpiMakespan = document.getElementById('kpiMakespan');
+  const kpiSwitches = document.getElementById('kpiSwitches');
+  const kpiAlgoSub = document.getElementById('kpiAlgoSub');
+
+  const procBody = document.getElementById('procBody');
+  const compBody = document.getElementById('compBody');
+  const bestAlgoBadge = document.getElementById('bestAlgoBadge');
+
+  const playPauseBtn = document.getElementById('playPauseBtn');
+  const stepBtn = document.getElementById('stepBtn');
+  const replayBtn = document.getElementById('replayBtn');
+  const addProcBtn = document.getElementById('addProcBtn');
+  const copyMdBtn = document.getElementById('copyMdBtn');
+  const exportPngBtn = document.getElementById('exportPngBtn');
+  const themeBtn = document.getElementById('themeBtn');
+
+  const cmdOpenBtn = document.getElementById('cmdOpenBtn');
+  const cmdModal = document.getElementById('cmdModal');
+  const cmdInput = document.getElementById('cmdInput');
+  const cmdList = document.getElementById('cmdList');
+
+  let toastTimer = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  const COLORS = ['#F4C06F', '#7BC496', '#74B3E6', '#F0887C', '#B69CE0', '#E5B97A', '#8CC8B8', '#E097B8'];
+
+  const PRESETS = {
+    balanced: {
+      name: 'Balanced Mix (5 Processes)',
+      procs: [
+        { pid: 'P1', at: 0, bt: 5, prio: 2 },
+        { pid: 'P2', at: 1, bt: 3, prio: 1 },
+        { pid: 'P3', at: 2, bt: 6, prio: 4 },
+        { pid: 'P4', at: 3, bt: 2, prio: 3 },
+        { pid: 'P5', at: 5, bt: 4, prio: 2 }
+      ]
+    },
+    convoy: {
+      name: 'FCFS Convoy Trap (1 Long + 3 Short)',
+      procs: [
+        { pid: 'P1', at: 0, bt: 12, prio: 3 },
+        { pid: 'P2', at: 1, bt: 2, prio: 1 },
+        { pid: 'P3', at: 2, bt: 1, prio: 2 },
+        { pid: 'P4', at: 3, bt: 2, prio: 2 }
+      ]
+    },
+    srtf: {
+      name: 'SRTF Preemption Classic',
+      procs: [
+        { pid: 'P1', at: 0, bt: 8, prio: 3 },
+        { pid: 'P2', at: 1, bt: 4, prio: 2 },
+        { pid: 'P3', at: 2, bt: 2, prio: 1 },
+        { pid: 'P4', at: 3, bt: 1, prio: 1 }
+      ]
+    },
+    prio: {
+      name: 'Priority Exam Set',
+      procs: [
+        { pid: 'P1', at: 0, bt: 4, prio: 3 },
+        { pid: 'P2', at: 0, bt: 3, prio: 1 },
+        { pid: 'P3', at: 2, bt: 5, prio: 4 },
+        { pid: 'P4', at: 4, bt: 2, prio: 2 }
+      ]
+    }
+  };
+
+  const state = {
+    algo: 'RR',
+    quantum: 2,
+    procs: PRESETS.balanced.procs.map((p, i) => ({ ...p, color: COLORS[i % COLORS.length] })),
+    sim: null,
+    playhead: 0,
+    paused: false,
+    speed: 1.0
+  };
+
+  // --- Exact Discrete-Tick OS Scheduling Engine ---
+  function simulate(algo, procs, quantum) {
+    const items = procs.map((p, idx) => ({
+      idx, pid: p.pid, color: p.color,
+      at: Math.max(0, Math.floor(p.at)),
+      bt: Math.max(1, Math.floor(p.bt)),
+      prio: Math.max(1, Math.floor(p.prio)),
+      rem: Math.max(1, Math.floor(p.bt)),
+      start: -1, ct: 0, done: false
+    }));
+
+    const ticks = []; // per unit tick: { t, pid, color, ready: [] }
+    let t = 0;
+    let completed = 0;
+    const n = items.length;
+    const rrQueue = [];
+    const inQueue = new Set();
+    let current = null;
+    let sliceUsed = 0;
+
+    function enqueueArrivals(time) {
+      items.filter(p => !p.done && p.at <= time && !inQueue.has(p.pid) && p !== current)
+        .sort((a, b) => a.at - b.at || a.idx - b.idx)
+        .forEach(p => { rrQueue.push(p); inQueue.add(p.pid); });
+    }
+
+    const MAX_TICKS = 200;
+    while (completed < n && t < MAX_TICKS) {
+      if (algo === 'RR') {
+        enqueueArrivals(t);
+        if (!current && rrQueue.length) {
+          current = rrQueue.shift();
+          inQueue.delete(current.pid);
+          sliceUsed = 0;
+        }
+      } else {
+        const avail = items.filter(p => !p.done && p.at <= t);
+        if (algo === 'FCFS') {
+          if (!current && avail.length) {
+            avail.sort((a, b) => a.at - b.at || a.idx - b.idx);
+            current = avail[0];
+          }
+        } else if (algo === 'SJF') {
+          if (!current && avail.length) {
+            avail.sort((a, b) => a.bt - b.bt || a.at - b.at || a.idx - b.idx);
+            current = avail[0];
+          }
+        } else if (algo === 'SRTF') {
+          if (avail.length) {
+            avail.sort((a, b) => a.rem - b.rem || a.at - b.at || a.idx - b.idx);
+            current = avail[0];
+          } else current = null;
+        } else if (algo === 'PRIO') {
+          if (!current && avail.length) {
+            avail.sort((a, b) => a.prio - b.prio || a.at - b.at || a.idx - b.idx);
+            current = avail[0];
+          }
+        }
+      }
+
+      const readyNow = algo === 'RR'
+        ? rrQueue.map(p => ({ pid: p.pid, color: p.color }))
+        : items.filter(p => !p.done && p.at <= t && p !== current).map(p => ({ pid: p.pid, color: p.color }));
+
+      if (current) {
+        if (current.start === -1) current.start = t;
+        ticks.push({ t, pid: current.pid, color: current.color, ready: readyNow });
+        current.rem--;
+        sliceUsed++;
+        t++;
+
+        if (current.rem === 0) {
+          current.done = true;
+          current.ct = t;
+          completed++;
+          current = null;
+          sliceUsed = 0;
+        } else if (algo === 'RR' && sliceUsed >= quantum) {
+          enqueueArrivals(t);
+          rrQueue.push(current);
+          inQueue.add(current.pid);
+          current = null;
+          sliceUsed = 0;
+        }
+      } else {
+        ticks.push({ t, pid: 'IDLE', color: '#D8CFC2', ready: [] });
+        t++;
+      }
+    }
+
+    // Compress ticks into Gantt segments
+    const segments = [];
+    ticks.forEach(tk => {
+      const last = segments[segments.length - 1];
+      if (last && last.pid === tk.pid) last.end = tk.t + 1;
+      else segments.push({ pid: tk.pid, color: tk.color, start: tk.t, end: tk.t + 1 });
+    });
+
+    let switches = 0;
+    for (let i = 1; i < segments.length; i++) {
+      if (segments[i].pid !== 'IDLE' && segments[i - 1].pid !== 'IDLE') switches++;
+    }
+
+    const totalTime = ticks.length;
+    const busyTime = ticks.filter(tk => tk.pid !== 'IDLE').length;
+    const utilPct = totalTime ? (busyTime / totalTime) * 100 : 0;
+
+    const metrics = items.map(p => {
+      const tat = p.ct - p.at;
+      const wt = tat - p.bt;
+      const rt = p.start >= 0 ? p.start - p.at : 0;
+      return { ...p, tat, wt, rt };
+    });
+
+    const avgWt = metrics.reduce((a, m) => a + m.wt, 0) / Math.max(1, metrics.length);
+    const avgTat = metrics.reduce((a, m) => a + m.tat, 0) / Math.max(1, metrics.length);
+
+    return { ticks, segments, metrics, avgWt, avgTat, utilPct, totalTime, switches };
+  }
+
+  // --- Rebuild & Render UI ---
+  function recompute(resetPlayhead = false) {
+    state.sim = simulate(state.algo, state.procs, state.quantum);
+    if (resetPlayhead || state.playhead > state.sim.totalTime) state.playhead = state.sim.totalTime;
+
+    quantumWrap.classList.toggle('hidden', state.algo !== 'RR');
+    valQuantum.textContent = String(state.quantum);
+
+    kpiWt.textContent = `${state.sim.avgWt.toFixed(2)} ms`;
+    kpiTat.textContent = `${state.sim.avgTat.toFixed(2)} ms`;
+    kpiUtil.textContent = `${state.sim.utilPct.toFixed(1)}%`;
+    kpiMakespan.textContent = `Total makespan: ${state.sim.totalTime} ms`;
+    kpiSwitches.textContent = String(state.sim.switches);
+    kpiAlgoSub.textContent = state.algo === 'RR' ? `Round Robin (q=${state.quantum})` : state.algo;
+
+    renderProcessTable();
+    renderComparison();
+    drawGantt();
+  }
+
+  function renderProcessTable() {
+    procBody.innerHTML = '';
+    state.sim.metrics.forEach((m, idx) => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><span class="p-chip" style="background:${m.color};">${m.pid}</span></td>
+        <td><input type="number" class="num-cell" min="0" max="40" value="${m.at}" data-field="at" data-idx="${idx}"></td>
+        <td><input type="number" class="num-cell" min="1" max="20" value="${m.bt}" data-field="bt" data-idx="${idx}"></td>
+        <td><input type="number" class="num-cell" min="1" max="10" value="${m.prio}" data-field="prio" data-idx="${idx}"></td>
+        <td><strong>${m.ct}</strong></td>
+        <td>${m.tat}</td>
+        <td><strong>${m.wt}</strong></td>
+        <td>${m.rt}</td>
+        <td><button class="mini-btn" data-del="${idx}" type="button" style="color:var(--accent-coral);">×</button></td>
+      `;
+      procBody.appendChild(tr);
+    });
+
+    procBody.querySelectorAll('.num-cell').forEach(inp => {
+      inp.addEventListener('change', () => {
+        const i = Number(inp.dataset.idx);
+        const f = inp.dataset.field;
+        const v = Number(inp.value);
+        state.procs[i][f] = f === 'at' ? Math.max(0, Math.min(40, v || 0)) : Math.max(1, Math.min(20, v || 1));
+        recompute(true);
+      });
+    });
+
+    procBody.querySelectorAll('[data-del]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (state.procs.length <= 2) { showToast('Keep at least 2 processes'); return; }
+        state.procs.splice(Number(btn.dataset.del), 1);
+        recompute(true);
+      });
+    });
+  }
+
+  function renderComparison() {
+    const algos = [
+      { id: 'FCFS', label: 'FCFS' },
+      { id: 'SJF', label: 'SJF (Non-Preempt)' },
+      { id: 'SRTF', label: 'SRTF (Preempt)' },
+      { id: 'RR', label: `Round Robin (q=${state.quantum})` },
+      { id: 'PRIO', label: 'Priority' }
+    ];
+    const results = algos.map(a => ({ ...a, res: simulate(a.id, state.procs, state.quantum) }));
+    const minWt = Math.min(...results.map(r => r.res.avgWt));
+    const maxWt = Math.max(1, ...results.map(r => r.res.avgWt));
+    const winner = results.find(r => r.res.avgWt === minWt);
+    bestAlgoBadge.textContent = `Lowest WT: ${winner.id}`;
+
+    compBody.innerHTML = results.map(r => {
+      const pct = Math.max(8, Math.round((r.res.avgWt / maxWt) * 100));
+      const isWin = r.res.avgWt === minWt;
+      const isCur = r.id === state.algo;
+      const cls = isCur ? 'current' : (isWin ? 'winner' : '');
+      return `
+        <div class="comp-row">
+          <div class="comp-top">
+            <span>${r.label}${isWin ? ' ★' : ''}</span>
+            <span>WT: ${r.res.avgWt.toFixed(2)} · TAT: ${r.res.avgTat.toFixed(2)}</span>
+          </div>
+          <div class="comp-track">
+            <div class="comp-fill ${cls}" style="width:${pct}%;"></div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // --- Draw Animated Gantt Timeline ---
+  function drawGantt() {
+    const sim = state.sim;
+    if (!sim || !sim.totalTime) return;
+    const W = ganttCanvas.width;
+    const H = ganttCanvas.height;
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+
+    gCtx.clearRect(0, 0, W, H);
+    const pad = { left: 26, right: 26, top: 26, bottom: 38 };
+    const plotW = W - pad.left - pad.right;
+    const barH = 68;
+    const barY = pad.top + 8;
+    const xForT = (t) => pad.left + (t / sim.totalTime) * plotW;
+
+    const ink = isDark ? '#F5EFE6' : '#1D1B18';
+    const muted = isDark ? '#B5AA9C' : '#5C554B';
+
+    // Draw segments clipped to current playhead
+    sim.segments.forEach(seg => {
+      if (seg.start >= state.playhead) return;
+      const visEnd = Math.min(seg.end, state.playhead);
+      const x1 = xForT(seg.start);
+      const x2 = xForT(visEnd);
+      const w = Math.max(2, x2 - x1);
+
+      gCtx.fillStyle = seg.pid === 'IDLE' ? (isDark ? '#35302A' : '#E3D9CA') : seg.color;
+      gCtx.strokeStyle = ink;
+      gCtx.lineWidth = 2;
+      gCtx.fillRect(x1, barY, w, barH);
+      gCtx.strokeRect(x1, barY, w, barH);
+
+      if (w >= 26) {
+        gCtx.fillStyle = seg.pid === 'IDLE' ? muted : '#1D1B18';
+        gCtx.font = 'bold 14px monospace';
+        gCtx.textAlign = 'center';
+        gCtx.textBaseline = 'middle';
+        gCtx.fillText(seg.pid, x1 + w / 2, barY + barH / 2 - 6);
+        gCtx.font = 'bold 10px monospace';
+        gCtx.fillText(`${seg.start}–${seg.end}`, x1 + w / 2, barY + barH / 2 + 12);
+      }
+    });
+
+    // Time axis ticks
+    gCtx.font = 'bold 11px monospace';
+    gCtx.fillStyle = muted;
+    gCtx.textAlign = 'center';
+    const tickStep = sim.totalTime <= 24 ? 1 : sim.totalTime <= 50 ? 2 : 5;
+    for (let t = 0; t <= sim.totalTime; t += tickStep) {
+      const x = xForT(t);
+      gCtx.fillText(String(t), x, barY + barH + 18);
+    }
+
+    // Playhead indicator
+    const px = xForT(state.playhead);
+    gCtx.save();
+    gCtx.strokeStyle = '#D45849';
+    gCtx.lineWidth = 2.5;
+    gCtx.beginPath();
+    gCtx.moveTo(px, pad.top - 4);
+    gCtx.lineTo(px, barY + barH + 6);
+    gCtx.stroke();
+    gCtx.restore();
+
+    // Update live clock & ready queue bar
+    const tickIdx = Math.min(sim.ticks.length - 1, Math.floor(state.playhead));
+    const tk = sim.ticks[tickIdx];
+    clockReadout.textContent = `t = ${state.playhead.toFixed(1)} / ${sim.totalTime}`;
+    runningReadout.textContent = state.playhead >= sim.totalTime ? 'ALL DONE' : (tk ? tk.pid : 'IDLE');
+    if (tk && state.playhead < sim.totalTime) {
+      readyQueueChips.innerHTML = '<span>Ready Queue:</span>' + (tk.ready.length
+        ? tk.ready.map(r => `<span class="p-chip" style="background:${r.color};">${r.pid}</span>`).join('')
+        : '<span style="color:var(--ink-muted);">Empty</span>');
+    } else {
+      readyQueueChips.innerHTML = '<span>Ready Queue:</span><span style="color:var(--ink-muted);">Completed</span>';
+    }
+  }
+
+  // --- Controls Wiring ---
+  function setAlgo(a) {
+    state.algo = a;
+    document.querySelectorAll('[data-algo]').forEach(b => b.classList.toggle('active', b.dataset.algo === a));
+    state.playhead = 0;
+    recompute(false);
+    showToast(`Switched to ${a}`);
+  }
+  document.querySelectorAll('[data-algo]').forEach(b => b.addEventListener('click', () => setAlgo(b.dataset.algo)));
+
+  function loadPreset(key) {
+    const p = PRESETS[key];
+    if (!p) return;
+    state.procs = p.procs.map((x, i) => ({ ...x, color: COLORS[i % COLORS.length] }));
+    state.playhead = 0;
+    recompute(false);
+    showToast(`Loaded: ${p.name}`);
+  }
+  document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => loadPreset(b.dataset.preset)));
+
+  slQuantum.addEventListener('input', () => {
+    state.quantum = Number(slQuantum.value);
+    state.playhead = 0;
+    recompute(false);
+  });
+
+  addProcBtn.addEventListener('click', () => {
+    if (state.procs.length >= 8) { showToast('Max 8 processes for clean Gantt view'); return; }
+    const nextNum = state.procs.length + 1;
+    state.procs.push({
+      pid: `P${nextNum}`,
+      at: nextNum,
+      bt: 3,
+      prio: 2,
+      color: COLORS[(nextNum - 1) % COLORS.length]
+    });
+    recompute(true);
+    showToast(`Added P${nextNum}`);
+  });
+
+  playPauseBtn.addEventListener('click', () => {
+    state.paused = !state.paused;
+    playPauseBtn.textContent = state.paused ? 'Play' : 'Pause';
+    playPauseBtn.classList.toggle('active', state.paused);
+  });
+
+  stepBtn.addEventListener('click', () => {
+    state.paused = true;
+    playPauseBtn.textContent = 'Play';
+    playPauseBtn.classList.add('active');
+    state.playhead = Math.min(state.sim.totalTime, Math.floor(state.playhead) + 1);
+    drawGantt();
+  });
+
+  replayBtn.addEventListener('click', () => {
+    state.playhead = 0;
+    state.paused = false;
+    playPauseBtn.textContent = 'Pause';
+    playPauseBtn.classList.remove('active');
+  });
+
+  document.querySelectorAll('[data-speed]').forEach(b => {
+    b.addEventListener('click', () => {
+      state.speed = Number(b.dataset.speed);
+      document.querySelectorAll('[data-speed]').forEach(x => x.classList.toggle('active', x === b));
+    });
+  });
+
+  copyMdBtn.addEventListener('click', () => {
+    const rows = state.sim.metrics.map(m => `| ${m.pid} | ${m.at} | ${m.bt} | ${m.prio} | ${m.ct} | ${m.tat} | ${m.wt} | ${m.rt} |`);
+    const md = [
+      `### ${state.algo}${state.algo === 'RR' ? ` (q=${state.quantum})` : ''} Scheduling Solution`,
+      `| PID | AT | BT | Prio | CT | TAT | WT | RT |`,
+      `| --- | --- | --- | --- | --- | --- | --- | --- |`,
+      ...rows,
+      `\nAvg WT: ${state.sim.avgWt.toFixed(2)} ms | Avg TAT: ${state.sim.avgTat.toFixed(2)} ms | CPU Util: ${state.sim.utilPct.toFixed(1)}%`
+    ].join('\n');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(md).then(() => showToast('Copied Markdown exam table!')).catch(() => showToast('Copy unavailable'));
+    } else showToast('Clipboard unavailable');
+  });
+
+  exportPngBtn.addEventListener('click', () => {
+    state.playhead = state.sim.totalTime;
+    drawGantt();
+    const a = document.createElement('a');
+    a.download = `gantt-${state.algo.toLowerCase()}.png`;
+    a.href = ganttCanvas.toDataURL('image/png');
+    a.click();
+    showToast('Exported Gantt Chart PNG!');
+  });
+
+  // Theme Toggle
+  function applyTheme(dark) {
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    themeBtn.textContent = dark ? 'Light Mode' : 'Dark Mode';
+    try { localStorage.setItem('cpu-sched-theme', dark ? 'dark' : 'light'); } catch (_) {}
+    drawGantt();
+  }
+  themeBtn.addEventListener('click', () => applyTheme(document.documentElement.getAttribute('data-theme') !== 'dark'));
+  try {
+    if (localStorage.getItem('cpu-sched-theme') === 'dark') applyTheme(true);
+  } catch (_) {}
+
+  // Ctrl+K Palette
+  const COMMANDS = [
+    ...Object.entries(PRESETS).map(([k, p]) => ({ name: p.name, meta: 'Load exam workload', run: () => loadPreset(k) })),
+    { name: 'Switch to Round Robin (RR)', meta: 'Time-sliced preemptive', run: () => setAlgo('RR') },
+    { name: 'Switch to FCFS', meta: 'First-Come First-Served', run: () => setAlgo('FCFS') },
+    { name: 'Switch to SJF (Non-Preemptive)', meta: 'Shortest Job First', run: () => setAlgo('SJF') },
+    { name: 'Switch to SRTF (Preemptive SJF)', meta: 'Optimal average waiting time', run: () => setAlgo('SRTF') },
+    { name: 'Switch to Priority Scheduling', meta: 'Lowest priority number runs first', run: () => setAlgo('PRIO') },
+    { name: 'Copy Markdown Solution Table', meta: 'Paste into notes or lab report', run: () => copyMdBtn.click() },
+    { name: 'Toggle Dark / Light Mode', meta: 'Warm Paper / Espresso Dark', run: () => themeBtn.click() }
+  ];
+
+  function renderCmdList(q) {
+    const query = q.trim().toLowerCase();
+    const hits = COMMANDS.filter(c => c.name.toLowerCase().includes(query) || c.meta.toLowerCase().includes(query));
+    cmdList.innerHTML = '';
+    hits.forEach((cmd, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'cmd-item' + (idx === 0 ? ' selected' : '');
+      btn.innerHTML = `<span class="cmd-name">${cmd.name}</span><span class="cmd-meta">${cmd.meta}</span>`;
+      btn.addEventListener('click', () => { closeCmdModal(); cmd.run(); });
+      cmdList.appendChild(btn);
+    });
+  }
+
+  function openCmdModal() { cmdModal.classList.add('open'); cmdInput.value = ''; renderCmdList(''); cmdInput.focus(); }
+  function closeCmdModal() { cmdModal.classList.remove('open'); }
+
+  cmdOpenBtn.addEventListener('click', openCmdModal);
+  cmdModal.addEventListener('click', (e) => { if (e.target === cmdModal) closeCmdModal(); });
+  cmdInput.addEventListener('input', () => renderCmdList(cmdInput.value));
+  cmdInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeCmdModal();
+    if (e.key === 'Enter') { const first = cmdList.querySelector('.cmd-item'); if (first) first.click(); }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      if (cmdModal.classList.contains('open')) closeCmdModal();
+      else openCmdModal();
+    } else if (e.key === 'Escape' && cmdModal.classList.contains('open')) {
+      closeCmdModal();
+    }
+  });
+
+  // Boot with full Gantt visible first, then gentle live loop on replay
+  recompute(true);
+
+  let lastTs = performance.now();
+  function tick(ts) {
+    const dt = (ts - lastTs) / 1000;
+    if (dt >= 0.032) {
+      lastTs = ts;
+      if (!state.paused && state.sim && state.playhead < state.sim.totalTime) {
+        state.playhead = Math.min(state.sim.totalTime, state.playhead + Math.min(0.05, dt) * 2.8 * state.speed);
+        drawGantt();
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

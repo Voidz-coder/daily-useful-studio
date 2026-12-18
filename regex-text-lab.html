@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Regex &amp; Text Lab — Live Debugger, Text Cleaner &amp; Diff Checker</title>
+  <style>
+    :root {
+      --bg: #FAF3E9;
+      --card: #F8F0E6;
+      --panel: #FBF7F1;
+      --elevated: #FFFFFF;
+      --hover: #F2E7D8;
+
+      --ink: #1D1B18;
+      --ink-2: #3A352F;
+      --muted: #6F6961;
+      --border: #DDD3C5;
+      --border-strong: #24201A;
+      --shadow-ink: #1D1B18;
+
+      --sage-bg: #D8EED9; --sage-soft: #EAF7EB; --sage-ink: #225B33; --sage-border: #3E8E56;
+      --lavender-bg: #E6DDF7; --lavender-soft: #F3EEFC; --lavender-ink: #51368E; --lavender-border: #7B5FC2;
+      --amber-bg: #F9E8C4; --amber-soft: #FDF4E1; --amber-ink: #82530C; --amber-border: #C48B28;
+      --sky-bg: #D7E8F7; --sky-soft: #ECF5FC; --sky-ink: #1F527E; --sky-border: #4A89BD;
+      --coral-bg: #FADBD8; --coral-soft: #FDF0EE; --coral-ink: #8F2526; --coral-border: #CE5350;
+
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+      --radius-card: 12px;
+      --radius-btn: 8px;
+      --radius-pill: 9999px;
+
+      --shadow-xs: 1.5px 2px 0px var(--shadow-ink);
+      --shadow-sm: 2.5px 3px 0px var(--shadow-ink);
+      --shadow-md: 4px 4px 0px var(--shadow-ink);
+      --ease-snap: cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+
+    [data-theme="dark"] {
+      --bg: #1A1816;
+      --card: #221F1C;
+      --panel: #272320;
+      --elevated: #2F2A26;
+      --hover: #36302B;
+
+      --ink: #F3ECE1;
+      --ink-2: #CFC6B8;
+      --muted: #9A9184;
+      --border: #3A352F;
+      --border-strong: #DED6C8;
+      --shadow-ink: #090807;
+
+      --sage-bg: #223626; --sage-soft: #1C2B1F; --sage-ink: #8CD69A; --sage-border: #4D8F5A;
+      --lavender-bg: #2E2542; --lavender-soft: #251E36; --lavender-ink: #C6B2F7; --lavender-border: #765BB8;
+      --amber-bg: #3A2D16; --amber-soft: #2E2412; --amber-ink: #F2C46D; --amber-border: #B3812A;
+      --sky-bg: #1D2F40; --sky-soft: #172533; --sky-ink: #84C1F2; --sky-border: #447EB0;
+      --coral-bg: #3D1F20; --coral-soft: #301819; --coral-ink: #F58F8B; --coral-border: #B54B48;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--ink);
+      font-family: var(--font-sans); font-size: 14px; line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 200ms ease, color 200ms ease;
+    }
+
+    /* TOPBAR */
+    .topbar {
+      position: sticky; top: 0; z-index: 60; height: 58px;
+      background: var(--card); border-bottom: 1.5px solid var(--border-strong);
+      padding: 0 1rem; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+    }
+
+    .brand { display: flex; align-items: center; gap: 0.55rem; }
+    .brand-name { font-weight: 800; font-size: 1rem; letter-spacing: -0.02em; white-space: nowrap; }
+    .brand-pill {
+      font-family: var(--font-mono); font-size: 10.5px; font-weight: 700;
+      padding: 0.12rem 0.5rem; border-radius: var(--radius-pill);
+      background: var(--lavender-bg); color: var(--lavender-ink);
+      border: 1px solid var(--border-strong); white-space: nowrap;
+    }
+
+    .mode-tabs {
+      display: flex; align-items: center; gap: 0.25rem;
+      background: var(--bg); padding: 0.22rem;
+      border-radius: var(--radius-pill); border: 1.5px solid var(--border);
+    }
+
+    .mode-tab {
+      appearance: none; border: 1.5px solid transparent; background: transparent;
+      color: var(--muted); font-family: var(--font-mono); font-size: 12px; font-weight: 700;
+      padding: 0.3rem 0.78rem; border-radius: var(--radius-pill); cursor: pointer;
+    }
+    .mode-tab:hover { color: var(--ink); }
+    .mode-tab.active {
+      background: var(--sage-bg); color: var(--sage-ink);
+      border-color: var(--border-strong); box-shadow: var(--shadow-xs);
+    }
+
+    .topbar-right { display: flex; align-items: center; gap: 0.45rem; }
+
+    .btn {
+      appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem;
+      font-family: var(--font-mono); font-size: 12px; font-weight: 700;
+      padding: 0.4rem 0.75rem; border-radius: var(--radius-btn);
+      border: 1.5px solid var(--border-strong); background: var(--elevated); color: var(--ink);
+      box-shadow: var(--shadow-xs); cursor: pointer;
+      transition: transform 120ms var(--ease-snap), box-shadow 120ms var(--ease-snap);
+      white-space: nowrap;
+    }
+    .btn:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: var(--shadow-sm); }
+    .btn:active:not(:disabled) { transform: translate(1.5px, 1.5px); box-shadow: 0 0 0 var(--shadow-ink); }
+    .btn--sm { padding: 0.28rem 0.56rem; font-size: 11.5px; }
+    .btn--primary { background: var(--sage-bg); color: var(--sage-ink); }
+    .btn--amber { background: var(--amber-bg); color: var(--amber-ink); }
+    .btn--sky { background: var(--sky-bg); color: var(--sky-ink); }
+    .btn--lavender { background: var(--lavender-bg); color: var(--lavender-ink); }
+    .btn--coral { background: var(--coral-bg); color: var(--coral-ink); }
+
+    .kbd {
+      font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+      padding: 0.08rem 0.35rem; border-radius: 4px;
+      background: var(--card); border: 1px solid var(--border); color: var(--ink-2);
+    }
+
+    /* CONTAINER & VIEWS */
+    .container { max-width: 1200px; margin: 0 auto; padding: 1.25rem 1.2rem 3.5rem; }
+    .view.hidden { display: none; }
+
+    .metrics-strip {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.6rem; margin-bottom: 1rem;
+    }
+    .metric-card {
+      background: var(--panel); border: 1.5px solid var(--border-strong);
+      border-radius: 10px; padding: 0.55rem 0.75rem; box-shadow: var(--shadow-xs);
+    }
+    .metric-label { font-family: var(--font-mono); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    .metric-val { font-family: var(--font-mono); font-size: 1.05rem; font-weight: 800; margin-top: 0.1rem; }
+    .metric-val.ok { color: var(--sage-ink); }
+    .metric-val.warn { color: var(--amber-ink); }
+    .metric-val.danger { color: var(--coral-ink); }
+    .metric-val.info { color: var(--sky-ink); }
+
+    /* REGEX LAB SPLIT */
+    .split-grid {
+      display: grid; grid-template-columns: minmax(0, 1.38fr) minmax(300px, 0.92fr);
+      gap: 1rem; align-items: start;
+    }
+
+    .card {
+      background: var(--panel); border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-card); box-shadow: var(--shadow-sm);
+      overflow: hidden; margin-bottom: 1rem;
+    }
+    .card-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0.55rem 0.85rem; background: var(--card);
+      border-bottom: 1px solid var(--border); gap: 0.5rem; flex-wrap: wrap;
+    }
+    .card-title { font-family: var(--font-mono); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
+
+    /* REGEX INPUT ROW */
+    .regex-bar {
+      display: flex; align-items: center; gap: 0.4rem; padding: 0.7rem 0.85rem;
+      background: var(--elevated); border-bottom: 1px solid var(--border);
+    }
+    .slash { font-family: var(--font-mono); font-size: 1.25rem; font-weight: 800; color: var(--muted); }
+    .regex-input {
+      flex: 1; border: 0; outline: 0; background: transparent; color: var(--ink);
+      font-family: var(--font-mono); font-size: 14px; font-weight: 700; min-width: 0;
+    }
+    .flag-group { display: flex; gap: 0.25rem; }
+    .flag-btn {
+      appearance: none; width: 26px; height: 26px; border-radius: 6px;
+      border: 1.4px solid var(--border-strong); background: var(--card); color: var(--muted);
+      font-family: var(--font-mono); font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+    .flag-btn.active { background: var(--sky-bg); color: var(--sky-ink); box-shadow: 1px 1.5px 0 var(--shadow-ink); }
+
+    .mono-area {
+      width: 100%; border: 0; outline: 0; resize: vertical;
+      background: var(--elevated); color: var(--ink);
+      font-family: var(--font-mono); font-size: 13px; line-height: 1.65;
+      padding: 0.85rem 0.95rem; min-height: 170px; display: block;
+    }
+
+    .highlight-box {
+      padding: 0.85rem 0.95rem; font-family: var(--font-mono); font-size: 13px;
+      line-height: 1.7; white-space: pre-wrap; word-break: break-word;
+      background: var(--panel); min-height: 130px; max-height: 280px; overflow-y: auto;
+    }
+
+    .hl-0 { background: var(--sage-bg); color: var(--sage-ink); border-bottom: 2px solid var(--sage-border); border-radius: 3px; padding: 0 2px; font-weight: 700; }
+    .hl-1 { background: var(--sky-bg); color: var(--sky-ink); border-bottom: 2px solid var(--sky-border); border-radius: 3px; padding: 0 2px; font-weight: 700; }
+    .hl-2 { background: var(--amber-bg); color: var(--amber-ink); border-bottom: 2px solid var(--amber-border); border-radius: 3px; padding: 0 2px; font-weight: 700; }
+
+    /* TOKEN EXPLAINER CHIPS */
+    .token-list { padding: 0.75rem 0.85rem; display: flex; flex-direction: column; gap: 0.45rem; }
+    .token-row {
+      display: flex; align-items: flex-start; gap: 0.55rem;
+      padding: 0.42rem 0.55rem; border-radius: 7px;
+      background: var(--elevated); border: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .tok-code {
+      font-family: var(--font-mono); font-weight: 800; font-size: 11.5px;
+      background: var(--lavender-bg); color: var(--lavender-ink);
+      padding: 0.1rem 0.42rem; border-radius: 5px; border: 1px solid var(--border-strong);
+      flex-shrink: 0;
+    }
+
+    /* CAPTURE GROUP TABLE */
+    .match-table { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: 11.5px; }
+    .match-table th, .match-table td { text-align: left; padding: 0.45rem 0.75rem; border-bottom: 1px solid var(--border); }
+    .match-table th { font-size: 10px; text-transform: uppercase; color: var(--muted); background: var(--card); }
+
+    /* PRESET CHIPS */
+    .preset-wrap { padding: 0.7rem 0.85rem; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
+    /* TEXT CLEANER BUTTON GRID */
+    .tool-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 0.5rem; padding: 0.85rem;
+    }
+
+    /* DIFF VIEW */
+    .diff-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; margin-bottom: 1rem; }
+    .diff-output { font-family: var(--font-mono); font-size: 12.5px; line-height: 1.6; max-height: 360px; overflow-y: auto; }
+    .diff-line { display: flex; gap: 0.65rem; padding: 0.18rem 0.85rem; white-space: pre-wrap; word-break: break-word; }
+    .diff-line.add { background: var(--sage-soft); color: var(--sage-ink); }
+    .diff-line.rem { background: var(--coral-soft); color: var(--coral-ink); }
+    .diff-ln { width: 30px; color: var(--muted); flex-shrink: 0; user-select: none; }
+    .diff-sign { width: 14px; font-weight: 800; flex-shrink: 0; }
+
+    /* CTRL+K MODAL & TOAST */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 100; background: rgba(15, 13, 10, 0.55);
+      display: flex; align-items: flex-start; justify-content: center; padding: 9vh 1rem 1rem;
+    }
+    .modal-backdrop.hidden { display: none; }
+    .modal-box {
+      width: 100%; max-width: 500px; background: var(--panel);
+      border: 2px solid var(--border-strong); border-radius: var(--radius-card);
+      box-shadow: 6px 6px 0 var(--shadow-ink); overflow: hidden;
+    }
+    .modal-input-wrap { padding: 0.72rem 0.9rem; border-bottom: 1.5px solid var(--border); display: flex; align-items: center; gap: 0.5rem; }
+    .modal-input { width: 100%; border: 0; outline: 0; background: transparent; color: var(--ink); font-family: var(--font-mono); font-size: 13px; }
+    .modal-results { max-height: 290px; overflow-y: auto; padding: 0.45rem; }
+    .search-row {
+      width: 100%; appearance: none; border: 1.5px solid transparent; background: transparent; color: var(--ink);
+      padding: 0.5rem 0.68rem; border-radius: 8px; display: flex; justify-content: space-between;
+      cursor: pointer; font-family: var(--font-mono); font-size: 12px; text-align: left;
+    }
+    .search-row:hover, .search-row.focused { background: var(--sage-bg); color: var(--sage-ink); border-color: var(--border-strong); }
+
+    .toast {
+      position: fixed; bottom: 1.2rem; right: 1.2rem; z-index: 120;
+      background: var(--ink); color: var(--bg);
+      border: 1.5px solid var(--border-strong); box-shadow: var(--shadow-sm);
+      padding: 0.5rem 0.9rem; border-radius: 8px;
+      font-family: var(--font-mono); font-size: 12px; font-weight: 700;
+      opacity: 0; transform: translateY(8px); pointer-events: none;
+      transition: opacity 160ms ease, transform 160ms ease;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 900px) {
+      .split-grid, .diff-inputs { grid-template-columns: 1fr; }
+      .metrics-strip { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 600px) { .brand-pill { display: none; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg width="24" height="24" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+        <rect x="3" y="4" width="22" height="20" rx="5" fill="var(--lavender-bg)" stroke="var(--border-strong)" stroke-width="1.8"/>
+        <text x="14" y="18.5" text-anchor="middle" font-family="monospace" font-size="12" font-weight="800" fill="var(--lavender-ink)">/.*/</text>
+      </svg>
+      <span class="brand-name">Regex &amp; Text Lab</span>
+      <span class="brand-pill">Local Dev Kit</span>
+    </div>
+
+    <div class="mode-tabs" role="tablist">
+      <button class="mode-tab active" data-mode="regex" role="tab">Regex Lab</button>
+      <button class="mode-tab" data-mode="clean" role="tab">Text Cleaner</button>
+      <button class="mode-tab" data-mode="diff" role="tab">Diff Checker</button>
+    </div>
+
+    <div class="topbar-right">
+      <button class="btn btn--sm" id="searchBtn">⌕ <span class="kbd">Ctrl K</span></button>
+      <button class="btn btn--sm" id="themeToggle" aria-label="Toggle theme"><span id="themeIcon">☾</span></button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ==================== VIEW 1: LIVE REGEX DEBUGGER ==================== -->
+    <section class="view" id="viewRegex">
+      <div class="metrics-strip">
+        <div class="metric-card"><div class="metric-label">MATCHES FOUND</div><div class="metric-val ok" id="rMatchCount">0</div></div>
+        <div class="metric-card"><div class="metric-label">CAPTURE GROUPS</div><div class="metric-val info" id="rGroupCount">0</div></div>
+        <div class="metric-card"><div class="metric-label">EXECUTION TIME</div><div class="metric-val warn" id="rExecTime">0.1 ms</div></div>
+        <div class="metric-card"><div class="metric-label">SYNTAX STATUS</div><div class="metric-val ok" id="rStatus">VALID</div></div>
+      </div>
+
+      <div class="split-grid">
+        <div>
+          <!-- Pattern + Flags Card -->
+          <div class="card">
+            <div class="card-bar">
+              <span class="card-title">Regular Expression Pattern</span>
+              <button class="btn btn--sm btn--primary" id="copyRegexBtn">Copy Regex</button>
+            </div>
+            <div class="regex-bar">
+              <span class="slash">/</span>
+              <input type="text" class="regex-input" id="regexPattern" value="([a-zA-Z0-9._%+-]+)@([a-zA-Z0-9.-]+\.[a-zA-Z]{2,})" spellcheck="false" />
+              <span class="slash">/</span>
+              <div class="flag-group" id="flagGroup">
+                <button type="button" class="flag-btn active" data-flag="g" title="Global">g</button>
+                <button type="button" class="flag-btn active" data-flag="i" title="Case-insensitive">i</button>
+                <button type="button" class="flag-btn" data-flag="m" title="Multiline">m</button>
+                <button type="button" class="flag-btn" data-flag="s" title="DotAll">s</button>
+              </div>
+            </div>
+            <div class="preset-wrap" id="regexPresets"></div>
+          </div>
+
+          <!-- Test Text & Live Match Highlight -->
+          <div class="card">
+            <div class="card-bar">
+              <span class="card-title">Test String (Editable)</span>
+              <button class="btn btn--sm" id="copyMatchesBtn">Copy All Matches</button>
+            </div>
+            <textarea class="mono-area" id="regexText" spellcheck="false">Team contacts for hackathon sprint:
+- Priya Sharma: priya.dev@vitap.ac.in (+91 98480-11223)
+- Arjun Nair: arjun_99@github.io | backup: ops@campus-cloud.org
+- Deadline: 2026-12-15 | Portal: https://vtop.vitap.ac.in/portal
+- Theme accent: #D8EED9 and #FAF3E9</textarea>
+            <div class="card-bar" style="border-top:1px solid var(--border);"><span class="card-title">Live Visual Match Preview</span></div>
+            <div class="highlight-box" id="regexHighlight"></div>
+          </div>
+
+          <!-- Find & Replace Card -->
+          <div class="card">
+            <div class="card-bar">
+              <span class="card-title">Live Replace ($1, $2 supported)</span>
+              <button class="btn btn--sm btn--sky" id="copyReplaceBtn">Copy Replaced Text</button>
+            </div>
+            <div class="regex-bar">
+              <input type="text" class="regex-input" id="replaceInput" value="[$1 at $2]" placeholder="Replacement string (e.g. $1)" spellcheck="false" />
+            </div>
+            <div class="highlight-box" id="replacePreview" style="min-height:90px;"></div>
+          </div>
+        </div>
+
+        <!-- Right Sidebar: Plain-English Token Breakdown + Match Table -->
+        <div>
+          <div class="card">
+            <div class="card-bar"><span class="card-title">Plain-English Pattern Breakdown</span></div>
+            <div class="token-list" id="tokenBreakdown"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-bar"><span class="card-title">Captured Matches &amp; Groups</span></div>
+            <div style="max-height:320px;overflow-y:auto;">
+              <table class="match-table">
+                <thead><tr><th>#</th><th>Match</th><th>Groups ($1, $2...)</th></tr></thead>
+                <tbody id="matchTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: TEXT CLEANER & EXTRACTOR ==================== -->
+    <section class="view hidden" id="viewClean">
+      <div class="metrics-strip">
+        <div class="metric-card"><div class="metric-label">WORDS</div><div class="metric-val info" id="cWords">0</div></div>
+        <div class="metric-card"><div class="metric-label">CHARACTERS</div><div class="metric-val ok" id="cChars">0</div></div>
+        <div class="metric-card"><div class="metric-label">LINES</div><div class="metric-val warn" id="cLines">0</div></div>
+        <div class="metric-card"><div class="metric-label">READ TIME</div><div class="metric-val ok" id="cRead">0 min</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-bar">
+          <span class="card-title">Instant 1-Click Transforms (100% Local)</span>
+          <div style="display:flex;gap:0.4rem;">
+            <button class="btn btn--sm btn--amber" id="undoCleanBtn">↶ Undo</button>
+            <button class="btn btn--sm btn--primary" id="copyCleanBtn">Copy Result</button>
+          </div>
+        </div>
+        <div class="tool-grid" id="cleanTools">
+          <button class="btn btn--sm" data-op="dedupe">Remove Duplicate Lines</button>
+          <button class="btn btn--sm" data-op="sortAZ">Sort Lines A → Z</button>
+          <button class="btn btn--sm" data-op="sortLen">Sort by Length</button>
+          <button class="btn btn--sm" data-op="trim">Trim &amp; Collapse Spaces</button>
+          <button class="btn btn--sm" data-op="noEmpty">Remove Empty Lines</button>
+          <button class="btn btn--sm btn--sky" data-op="emails">Extract All Emails</button>
+          <button class="btn btn--sm btn--sky" data-op="urls">Extract All URLs</button>
+          <button class="btn btn--sm btn--lavender" data-op="title">Title Case</button>
+          <button class="btn btn--sm btn--lavender" data-op="snake">snake_case</button>
+          <button class="btn btn--sm btn--lavender" data-op="camel">camelCase</button>
+        </div>
+        <textarea class="mono-area" id="cleanArea" style="min-height:280px;border-top:1px solid var(--border);" spellcheck="false">  banana
+apple
+  orange  
+apple
+Contact: student@vitap.ac.in or https://github.com/my-project
+
+banana
+zebra</textarea>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: SIDE-BY-SIDE DIFF CHECKER ==================== -->
+    <section class="view hidden" id="viewDiff">
+      <div class="metrics-strip">
+        <div class="metric-card"><div class="metric-label">LINES ADDED</div><div class="metric-val ok" id="dAdded">+0</div></div>
+        <div class="metric-card"><div class="metric-label">LINES REMOVED</div><div class="metric-val danger" id="dRemoved">−0</div></div>
+        <div class="metric-card"><div class="metric-label">UNCHANGED</div><div class="metric-val info" id="dSame">0</div></div>
+        <div class="metric-card"><div class="metric-label">SIMILARITY</div><div class="metric-val warn" id="dSim">100%</div></div>
+      </div>
+
+      <div class="diff-inputs">
+        <div class="card" style="margin-bottom:0;">
+          <div class="card-bar"><span class="card-title">Original Text / Code</span></div>
+          <textarea class="mono-area" id="diffA" spellcheck="false">function calcTotal(price, qty) {
+  let tax = 0.05;
+  return price * qty + tax;
+}
+console.log(calcTotal(100, 2));</textarea>
+        </div>
+        <div class="card" style="margin-bottom:0;">
+          <div class="card-bar"><span class="card-title">Modified Text / Code</span></div>
+          <textarea class="mono-area" id="diffB" spellcheck="false">function calcTotal(price, qty, taxRate = 0.18) {
+  const subtotal = price * qty;
+  return +(subtotal * (1 + taxRate)).toFixed(2);
+}
+console.log(calcTotal(100, 2));</textarea>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-bar">
+          <span class="card-title">Unified Line Diff Preview</span>
+          <button class="btn btn--sm btn--primary" id="copyDiffBtn">Copy Patch</button>
+        </div>
+        <div class="diff-output" id="diffOutput"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- CTRL+K MODAL -->
+  <div class="modal-backdrop hidden" id="searchModal" role="dialog" aria-modal="true" aria-label="Quick command palette">
+    <div class="modal-box">
+      <div class="modal-input-wrap">
+        <span>⌕</span>
+        <input type="text" class="modal-input" id="searchInput" placeholder="Jump to regex preset, cleaner tool, or diff view..." autocomplete="off" />
+        <span class="kbd">ESC</span>
+      </div>
+      <div class="modal-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">Copied!</div>
+
+  <script>
+    (function () {
+      const REGEX_PRESETS = [
+        { name: 'Emails', pat: '([a-zA-Z0-9._%+-]+)@([a-zA-Z0-9.-]+\\.[a-zA-Z]{2,})', rep: '[$1 at $2]' },
+        { name: 'URLs', pat: 'https?:\\/\\/[^\\s]+', rep: '<a href="$&">$&</a>' },
+        { name: 'ISO Dates', pat: '(\\d{4})-(\\d{2})-(\\d{2})', rep: '$3/$2/$1' },
+        { name: 'Indian Phone', pat: '\\+91[\\s-]?(\\d{5})[\\s-]?(\\d{5})', rep: '+91-$1-$2' },
+        { name: 'Hex Colors', pat: '#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\\b', rep: 'color(#$1)' }
+      ];
+
+      const state = {
+        mode: 'regex',
+        theme: 'light',
+        flags: new Set(['g', 'i']),
+        cleanHistory: []
+      };
+
+      const toastEl = document.getElementById('toast');
+      let toastT = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastT);
+        toastT = setTimeout(() => toastEl.classList.remove('show'), 1700);
+      }
+
+      function copyStr(str) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(str).then(() => showToast('Copied to clipboard'));
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = str; ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select();
+          try { document.execCommand('copy'); showToast('Copied to clipboard'); } catch (e) {}
+          document.body.removeChild(ta);
+        }
+      }
+
+      function escHtml(s) {
+        return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      /* 1. LIVE REGEX ENGINE & TOKEN EXPLAINER */
+      function explainRegex(pat) {
+        const rules = [
+          [/\\d/g, '\\d', 'Matches any digit (0–9)'],
+          [/\\w/g, '\\w', 'Matches any word character (letter, digit, _)'],
+          [/\\s/g, '\\s', 'Matches whitespace (space, tab, newline)'],
+          [/\\b/g, '\\b', 'Word boundary anchor'],
+          [/\[[^\]]+\]/g, null, 'Character class — matches any single char inside'],
+          [/\((?!\?:)[^)]*\)/g, null, 'Capturing group — extracts substring into $1, $2...'],
+          [/\{\d+,?\d*\}/g, null, 'Exact or range quantifier (repeat count)'],
+          [/\+/g, '+', 'One or more of the preceding token'],
+          [/\*/g, '*', 'Zero or more of the preceding token'],
+          [/\?/g, '?', 'Optional (zero or one) or lazy modifier'],
+          [/\^/g, '^', 'Start of string (or line with /m flag)'],
+          [/\$/g, '$', 'End of string (or line with /m flag)']
+        ];
+        const found = [];
+        const seen = new Set();
+        for (const [rx, fixedTok, desc] of rules) {
+          const m = pat.match(rx);
+          if (m) {
+            const label = fixedTok || m[0].slice(0, 22);
+            if (!seen.has(label)) {
+              seen.add(label);
+              found.push({ tok: label, desc });
+            }
+          }
+        }
+        return found.length ? found : [{ tok: pat.slice(0, 20) || '∅', desc: 'Literal character sequence' }];
+      }
+
+      let lastMatches = [];
+      let lastReplaced = '';
+
+      function runRegex() {
+        const pat = document.getElementById('regexPattern').value;
+        const text = document.getElementById('regexText').value;
+        const rep = document.getElementById('replaceInput').value;
+        const flagStr = Array.from(state.flags).join('');
+
+        const hlBox = document.getElementById('regexHighlight');
+        const repBox = document.getElementById('replacePreview');
+        const tbody = document.getElementById('matchTableBody');
+        const statusEl = document.getElementById('rStatus');
+
+        document.getElementById('tokenBreakdown').innerHTML = explainRegex(pat).map(t => `
+          <div class="token-row"><span class="tok-code">${escHtml(t.tok)}</span><span>${t.desc}</span></div>
+        `).join('');
+
+        if (!pat) {
+          hlBox.textContent = text;
+          repBox.textContent = text;
+          tbody.innerHTML = '';
+          document.getElementById('rMatchCount').textContent = '0';
+          document.getElementById('rGroupCount').textContent = '0';
+          statusEl.textContent = 'EMPTY';
+          statusEl.className = 'metric-val warn';
+          return;
+        }
+
+        const t0 = performance.now();
+        try {
+          const re = new RegExp(pat, flagStr);
+          const matches = [];
+          if (state.flags.has('g')) {
+            let m;
+            let guard = 0;
+            while ((m = re.exec(text)) !== null && guard++ < 500) {
+              matches.push({ idx: m.index, text: m[0], groups: m.slice(1) });
+              if (m[0].length === 0) re.lastIndex++;
+            }
+          } else {
+            const m = re.exec(text);
+            if (m) matches.push({ idx: m.index, text: m[0], groups: m.slice(1) });
+          }
+          const dt = (performance.now() - t0).toFixed(2);
+          lastMatches = matches.map(m => m.text);
+          lastReplaced = text.replace(new RegExp(pat, flagStr), rep);
+
+          // Render highlighted text
+          let outHtml = '';
+          let cursor = 0;
+          matches.forEach((m, i) => {
+            if (m.idx >= cursor) {
+              outHtml += escHtml(text.slice(cursor, m.idx));
+              outHtml += `<span class="hl-${i % 3}">${escHtml(m.text)}</span>`;
+              cursor = m.idx + m.text.length;
+            }
+          });
+          outHtml += escHtml(text.slice(cursor));
+          hlBox.innerHTML = outHtml;
+          repBox.textContent = lastReplaced;
+
+          const totalGroups = matches.reduce((s, m) => s + m.groups.filter(g => g !== undefined).length, 0);
+          document.getElementById('rMatchCount').textContent = String(matches.length);
+          document.getElementById('rGroupCount').textContent = String(totalGroups);
+          document.getElementById('rExecTime').textContent = dt + ' ms';
+          statusEl.textContent = 'VALID';
+          statusEl.className = 'metric-val ok';
+
+          tbody.innerHTML = matches.length ? matches.map((m, i) => `
+            <tr>
+              <td>${i + 1}</td>
+              <td><strong>${escHtml(m.text)}</strong></td>
+              <td>${m.groups.length ? m.groups.map((g, gi) => `$${gi + 1}: ${escHtml(g || '')}`).join(' · ') : '—'}</td>
+            </tr>
+          `).join('') : `<tr><td colspan="3" style="color:var(--muted);text-align:center;">No matches found.</td></tr>`;
+        } catch (err) {
+          statusEl.textContent = 'ERROR';
+          statusEl.className = 'metric-val danger';
+          hlBox.innerHTML = `<span style="color:var(--coral-ink);font-weight:700;">Regex Error: ${escHtml(err.message)}</span>`;
+          tbody.innerHTML = '';
+        }
+      }
+
+      /* 2. TEXT CLEANER & TELEMETRY */
+      function updateCleanStats() {
+        const txt = document.getElementById('cleanArea').value;
+        const words = txt.trim() ? txt.trim().split(/\s+/).length : 0;
+        const lines = txt ? txt.split('\n').length : 0;
+        const mins = Math.max(1, Math.ceil(words / 200));
+        document.getElementById('cWords').textContent = String(words);
+        document.getElementById('cChars').textContent = String(txt.length);
+        document.getElementById('cLines').textContent = String(lines);
+        document.getElementById('cRead').textContent = words ? `~${mins} min` : '0 min';
+      }
+
+      function applyCleanOp(op) {
+        const area = document.getElementById('cleanArea');
+        state.cleanHistory.push(area.value);
+        let t = area.value;
+        if (op === 'dedupe') t = [...new Set(t.split('\n'))].join('\n');
+        else if (op === 'sortAZ') t = t.split('\n').sort((a, b) => a.localeCompare(b)).join('\n');
+        else if (op === 'sortLen') t = t.split('\n').sort((a, b) => a.length - b.length).join('\n');
+        else if (op === 'trim') t = t.split('\n').map(l => l.trim().replace(/\s+/g, ' ')).join('\n');
+        else if (op === 'noEmpty') t = t.split('\n').filter(l => l.trim() !== '').join('\n');
+        else if (op === 'emails') t = (t.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g) || ['No emails found']).join('\n');
+        else if (op === 'urls') t = (t.match(/https?:\/\/[^\s]+/g) || ['No URLs found']).join('\n');
+        else if (op === 'title') t = t.replace(/\b\w+/g, w => w[0].toUpperCase() + w.slice(1).toLowerCase());
+        else if (op === 'snake') t = t.split('\n').map(l => l.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')).join('\n');
+        else if (op === 'camel') t = t.split('\n').map(l => l.trim().toLowerCase().replace(/[^a-z0-9]+(.)/g, (_, c) => c.toUpperCase())).join('\n');
+        area.value = t;
+        updateCleanStats();
+        showToast('Applied transform');
+      }
+
+      /* 3. LINE-BY-LINE LCS DIFF CHECKER */
+      let lastPatchText = '';
+      function runDiff() {
+        const a = document.getElementById('diffA').value.split('\n');
+        const b = document.getElementById('diffB').value.split('\n');
+        const m = a.length, n = b.length;
+        const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+        for (let i = m - 1; i >= 0; i--) {
+          for (let j = n - 1; j >= 0; j--) {
+            dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+          }
+        }
+        const rows = [];
+        let i = 0, j = 0, addC = 0, remC = 0, sameC = 0;
+        while (i < m && j < n) {
+          if (a[i] === b[j]) { rows.push({ type: 'same', ln: j + 1, text: a[i] }); sameC++; i++; j++; }
+          else if (dp[i + 1][j] >= dp[i][j + 1]) { rows.push({ type: 'rem', ln: i + 1, text: a[i] }); remC++; i++; }
+          else { rows.push({ type: 'add', ln: j + 1, text: b[j] }); addC++; j++; }
+        }
+        while (i < m) { rows.push({ type: 'rem', ln: i + 1, text: a[i] }); remC++; i++; }
+        while (j < n) { rows.push({ type: 'add', ln: j + 1, text: b[j] }); addC++; j++; }
+
+        const total = Math.max(1, sameC + addC + remC);
+        const sim = Math.round((sameC / total) * 100);
+        document.getElementById('dAdded').textContent = `+${addC}`;
+        document.getElementById('dRemoved').textContent = `−${remC}`;
+        document.getElementById('dSame').textContent = String(sameC);
+        document.getElementById('dSim').textContent = `${sim}%`;
+
+        lastPatchText = rows.map(r => (r.type === 'add' ? '+ ' : (r.type === 'rem' ? '- ' : '  ')) + r.text).join('\n');
+        document.getElementById('diffOutput').innerHTML = rows.map(r => `
+          <div class="diff-line ${r.type}">
+            <span class="diff-ln">${r.ln}</span>
+            <span class="diff-sign">${r.type === 'add' ? '+' : (r.type === 'rem' ? '−' : ' ')}</span>
+            <span>${escHtml(r.text)}</span>
+          </div>
+        `).join('');
+      }
+
+      function setMode(mode) {
+        state.mode = mode;
+        document.querySelectorAll('.mode-tab').forEach(t => t.classList.toggle('active', t.getAttribute('data-mode') === mode));
+        document.getElementById('viewRegex').classList.toggle('hidden', mode !== 'regex');
+        document.getElementById('viewClean').classList.toggle('hidden', mode !== 'clean');
+        document.getElementById('viewDiff').classList.toggle('hidden', mode !== 'diff');
+        if (mode === 'clean') updateCleanStats();
+        if (mode === 'diff') runDiff();
+      }
+
+      /* RENDER PRESETS & WIRE CONTROLS */
+      document.getElementById('regexPresets').innerHTML = REGEX_PRESETS.map((p, i) => `
+        <button type="button" class="btn btn--sm" data-rpre="${i}">${p.name}</button>
+      `).join('');
+      document.querySelectorAll('[data-rpre]').forEach(b => {
+        b.addEventListener('click', () => {
+          const p = REGEX_PRESETS[+b.getAttribute('data-rpre')];
+          document.getElementById('regexPattern').value = p.pat;
+          document.getElementById('replaceInput').value = p.rep;
+          runRegex();
+        });
+      });
+
+      document.querySelectorAll('.mode-tab').forEach(t => t.addEventListener('click', () => setMode(t.getAttribute('data-mode'))));
+      document.getElementById('regexPattern').addEventListener('input', runRegex);
+      document.getElementById('regexText').addEventListener('input', runRegex);
+      document.getElementById('replaceInput').addEventListener('input', runRegex);
+
+      document.querySelectorAll('#flagGroup [data-flag]').forEach(b => {
+        b.addEventListener('click', () => {
+          const f = b.getAttribute('data-flag');
+          if (state.flags.has(f)) state.flags.delete(f); else state.flags.add(f);
+          b.classList.toggle('active', state.flags.has(f));
+          runRegex();
+        });
+      });
+
+      document.getElementById('copyRegexBtn').addEventListener('click', () => copyStr(`/${document.getElementById('regexPattern').value}/${Array.from(state.flags).join('')}`));
+      document.getElementById('copyMatchesBtn').addEventListener('click', () => copyStr(lastMatches.join('\n') || 'No matches'));
+      document.getElementById('copyReplaceBtn').addEventListener('click', () => copyStr(lastReplaced));
+
+      document.querySelectorAll('#cleanTools [data-op]').forEach(b => b.addEventListener('click', () => applyCleanOp(b.getAttribute('data-op'))));
+      document.getElementById('cleanArea').addEventListener('input', updateCleanStats);
+      document.getElementById('undoCleanBtn').addEventListener('click', () => {
+        if (state.cleanHistory.length) {
+          document.getElementById('cleanArea').value = state.cleanHistory.pop();
+          updateCleanStats();
+          showToast('Undid last transform');
+        }
+      });
+      document.getElementById('copyCleanBtn').addEventListener('click', () => copyStr(document.getElementById('cleanArea').value));
+
+      document.getElementById('diffA').addEventListener('input', runDiff);
+      document.getElementById('diffB').addEventListener('input', runDiff);
+      document.getElementById('copyDiffBtn').addEventListener('click', () => copyStr(lastPatchText));
+
+      // Theme & Ctrl+K
+      try {
+        const saved = JSON.parse(localStorage.getItem('regex_lab_v1') || 'null');
+        if (saved && saved.theme) state.theme = saved.theme;
+      } catch (e) {}
+
+      document.getElementById('themeToggle').addEventListener('click', () => {
+        state.theme = state.theme === 'light' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', state.theme);
+        document.getElementById('themeIcon').textContent = state.theme === 'light' ? '☾' : '☀';
+        try { localStorage.setItem('regex_lab_v1', JSON.stringify({ theme: state.theme })); } catch (e) {}
+      });
+
+      const searchModal = document.getElementById('searchModal');
+      const searchInput = document.getElementById('searchInput');
+      const searchResults = document.getElementById('searchResults');
+      const cmds = [
+        ...REGEX_PRESETS.map((p, i) => ({ label: `Regex Preset: ${p.name}`, meta: 'Regex Lab', run: () => { setMode('regex'); document.getElementById('regexPattern').value = p.pat; document.getElementById('replaceInput').value = p.rep; runRegex(); } })),
+        { label: 'Tool: Text Cleaner & Extractor', meta: '10 transforms', run: () => setMode('clean') },
+        { label: 'Tool: Side-by-Side Diff Checker', meta: 'Compare text', run: () => setMode('diff') }
+      ];
+      let sIdx = 0, sList = cmds;
+
+      function renderSearch(q) {
+        const t = q.trim().toLowerCase();
+        sList = cmds.filter(c => !t || (c.label + ' ' + c.meta).toLowerCase().includes(t));
+        if (sIdx >= sList.length) sIdx = 0;
+        searchResults.innerHTML = sList.map((c, i) => `<button class="search-row ${i === sIdx ? 'focused' : ''}" data-si="${i}"><span>${c.label}</span><span style="opacity:0.7;">${c.meta} ↵</span></button>`).join('');
+        searchResults.querySelectorAll('[data-si]').forEach(b => b.addEventListener('click', () => { sList[+b.getAttribute('data-si')].run(); searchModal.classList.add('hidden'); }));
+      }
+
+      document.getElementById('searchBtn').addEventListener('click', () => { searchModal.classList.remove('hidden'); searchInput.value = ''; sIdx = 0; renderSearch(''); setTimeout(() => searchInput.focus(), 20); });
+      searchModal.addEventListener('click', e => { if (e.target === searchModal) searchModal.classList.add('hidden'); });
+      searchInput.addEventListener('input', e => { sIdx = 0; renderSearch(e.target.value); });
+
+      document.addEventListener('keydown', e => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); document.getElementById('searchBtn').click(); return; }
+        if (!searchModal.classList.contains('hidden')) {
+          if (e.key === 'Escape') searchModal.classList.add('hidden');
+          else if (e.key === 'ArrowDown') { e.preventDefault(); sIdx = (sIdx + 1) % Math.max(1, sList.length); renderSearch(searchInput.value); }
+          else if (e.key === 'ArrowUp') { e.preventDefault(); sIdx = (sIdx - 1 + Math.max(1, sList.length)) % Math.max(1, sList.length); renderSearch(searchInput.value); }
+          else if (e.key === 'Enter' && sList[sIdx]) { sList[sIdx].run(); searchModal.classList.add('hidden'); }
+        }
+      });
+
+      document.documentElement.setAttribute('data-theme', state.theme);
+      document.getElementById('themeIcon').textContent = state.theme === 'light' ? '☾' : '☀';
+      runRegex();
+      updateCleanStats();
+      runDiff();
+    })();
+  </script>
+</body>
+</html>

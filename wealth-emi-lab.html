@@ -1,0 +1,1781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wealth &amp; EMI Lab — SIP Compounding, Loan Prepayment &amp; Goal Planner</title>
+<style>
+  :root {
+    --bg: #FAF3E9;
+    --bg-alt: #F3E9DA;
+    --surface: #FBF7F1;
+    --surface-2: #EFE5D5;
+    --ink: #1D1B18;
+    --ink-muted: #5C554B;
+    --border: #1D1B18;
+    --shadow: #1D1B18;
+    --accent-amber: #E5A03D;
+    --accent-sage: #4E9368;
+    --accent-sky: #4586B8;
+    --accent-coral: #D45849;
+    --accent-lavender: #8468B3;
+    --tint-amber: #FBEBD0;
+    --tint-sage: #DEF0E4;
+    --tint-sky: #DDEBF6;
+    --tint-coral: #F9DFDC;
+    --font-sans: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+
+  [data-theme="dark"] {
+    --bg: #1A1816;
+    --bg-alt: #221F1C;
+    --surface: #27231F;
+    --surface-2: #312C27;
+    --ink: #F5EFE6;
+    --ink-muted: #B5AA9C;
+    --border: #4A433B;
+    --shadow: #0D0C0B;
+    --accent-amber: #F0B254;
+    --accent-sage: #6EC08B;
+    --accent-sky: #65A7DB;
+    --accent-coral: #EB7365;
+    --accent-lavender: #A78CD4;
+    --tint-amber: #3A2E1E;
+    --tint-sage: #1F3527;
+    --tint-sky: #1E2E3B;
+    --tint-coral: #3A2320;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font-sans);
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app-shell {
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 16px 20px 36px;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-bottom: 14px;
+    margin-bottom: 14px;
+    border-bottom: 2px solid var(--border);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .brand-mark {
+    width: 40px;
+    height: 40px;
+    border-radius: 9px;
+    background: var(--accent-sage);
+    border: 2px solid var(--border);
+    box-shadow: 3px 3px 0 var(--shadow);
+    display: grid;
+    place-items: center;
+    color: #fff;
+    flex-shrink: 0;
+  }
+
+  .brand h1 {
+    font-size: 1.25rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+
+  .brand p {
+    font-size: 0.77rem;
+    color: var(--ink-muted);
+    font-family: var(--font-mono);
+  }
+
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 7px 11px;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 2px 2px 0 var(--shadow);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: transform 0.08s ease, box-shadow 0.08s ease;
+    white-space: nowrap;
+  }
+
+  .btn:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--shadow); }
+  .btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--shadow); }
+  .btn.primary { background: var(--accent-amber); color: #1D1B18; }
+  .btn.active { background: var(--ink); color: var(--bg); }
+
+  .kbd {
+    font-size: 0.67rem;
+    padding: 1px 5px;
+    border: 1px solid currentColor;
+    border-radius: 4px;
+    opacity: 0.75;
+  }
+
+  /* Navigation Tabs & Presets */
+  .nav-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+
+  .mode-switcher {
+    display: inline-flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .tab-btn {
+    font-family: var(--font-sans);
+    font-size: 0.84rem;
+    font-weight: 700;
+    padding: 8px 14px;
+    border-radius: var(--radius-sm);
+    border: 2px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+    transition: background 0.12s, transform 0.08s;
+  }
+
+  .tab-btn.active {
+    background: var(--ink);
+    color: var(--bg);
+    box-shadow: 3px 3px 0 var(--accent-amber);
+  }
+
+  .preset-strip {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+
+  .preset-pill {
+    font-family: var(--font-mono);
+    font-size: 0.71rem;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .preset-pill:hover { background: var(--tint-amber); }
+
+  /* Main Grid */
+  .main-grid {
+    display: grid;
+    grid-template-columns: minmax(320px, 0.92fr) minmax(0, 1.48fr);
+    gap: 18px;
+    align-items: start;
+  }
+
+  @media (max-width: 980px) {
+    .main-grid { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 4px 4px 0 var(--shadow);
+    overflow: hidden;
+  }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    background: var(--bg-alt);
+    border-bottom: 1.5px solid var(--border);
+    flex-wrap: wrap;
+  }
+
+  .card-title {
+    font-size: 0.8rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .badge {
+    font-family: var(--font-mono);
+    font-size: 0.69rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1.5px solid var(--border);
+    background: var(--tint-sage);
+  }
+
+  .badge.amber { background: var(--tint-amber); }
+  .badge.sky { background: var(--tint-sky); }
+
+  .card-body {
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* Slider Controls */
+  .ctrl-box {
+    background: var(--bg-alt);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+  }
+
+  .ctrl-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .ctrl-label {
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
+  .ctrl-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 5px;
+    padding: 2px 7px;
+  }
+
+  .ctrl-unit {
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--ink-muted);
+  }
+
+  .num-input {
+    width: 88px;
+    border: none;
+    background: transparent;
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 0.84rem;
+    font-weight: 800;
+    text-align: right;
+    outline: none;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent-amber);
+    cursor: pointer;
+    height: 6px;
+  }
+
+  .ctrl-hint {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    color: var(--ink-muted);
+    margin-top: 3px;
+  }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--bg-alt);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 9px 12px;
+  }
+
+  .toggle-row label {
+    font-size: 0.79rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .toggle-row input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--accent-sage);
+    cursor: pointer;
+  }
+
+  /* Telemetry Strip */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  @media (max-width: 720px) {
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  .kpi-card {
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: var(--radius-sm);
+    box-shadow: 3px 3px 0 var(--shadow);
+    padding: 11px 12px;
+  }
+
+  .kpi-card.highlight { background: var(--tint-sage); }
+  .kpi-card.amber { background: var(--tint-amber); }
+
+  .kpi-label {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ink-muted);
+  }
+
+  .kpi-val {
+    font-family: var(--font-mono);
+    font-size: 1.12rem;
+    font-weight: 800;
+    margin-top: 3px;
+    word-break: break-word;
+  }
+
+  .kpi-sub {
+    font-size: 0.71rem;
+    color: var(--ink-muted);
+    margin-top: 2px;
+  }
+
+  /* Chart Canvas */
+  .chart-wrap {
+    position: relative;
+    padding: 14px;
+  }
+
+  #mainChart {
+    width: 100%;
+    height: 310px;
+    display: block;
+    cursor: crosshair;
+  }
+
+  .chart-tooltip {
+    position: absolute;
+    pointer-events: none;
+    background: var(--ink);
+    color: var(--bg);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    padding: 8px 10px;
+    border-radius: 6px;
+    border: 1.5px solid var(--accent-amber);
+    box-shadow: 3px 3px 0 rgba(0,0,0,0.28);
+    display: none;
+    z-index: 10;
+    line-height: 1.45;
+    min-width: 175px;
+  }
+
+  .chart-legend {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 9px 14px;
+    border-top: 1.5px solid var(--border);
+    background: var(--bg-alt);
+    font-family: var(--font-mono);
+    font-size: 0.71rem;
+  }
+
+  .legend-list {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .swatch {
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+    border: 1.5px solid var(--border);
+    display: inline-block;
+    margin-right: 5px;
+    vertical-align: -1px;
+  }
+
+  /* Ratio Bar */
+  .ratio-bar-wrap {
+    padding: 0 14px 12px;
+  }
+
+  .ratio-bar {
+    height: 14px;
+    border-radius: 999px;
+    border: 1.5px solid var(--border);
+    overflow: hidden;
+    display: flex;
+    background: var(--bg-alt);
+  }
+
+  .ratio-seg-a { background: var(--accent-sky); transition: width 0.2s ease; }
+  .ratio-seg-b { background: var(--accent-sage); transition: width 0.2s ease; }
+  .ratio-seg-coral { background: var(--accent-coral); transition: width 0.2s ease; }
+
+  .ratio-caption {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 0.69rem;
+    color: var(--ink-muted);
+    margin-top: 4px;
+  }
+
+  /* Insight Box */
+  .insight-strip {
+    margin-top: 14px;
+    background: var(--tint-sky);
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 3px 3px 0 var(--shadow);
+    padding: 12px 14px;
+    font-size: 0.82rem;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .insight-tag {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: var(--ink);
+    color: var(--bg);
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  /* Schedule Table */
+  .table-card {
+    margin-top: 14px;
+  }
+
+  .table-scroll {
+    max-height: 270px;
+    overflow-y: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+  }
+
+  th {
+    position: sticky;
+    top: 0;
+    background: var(--bg-alt);
+    text-align: right;
+    padding: 8px 12px;
+    border-bottom: 1.5px solid var(--border);
+    font-weight: 800;
+    color: var(--ink-muted);
+  }
+
+  th:first-child, td:first-child { text-align: left; }
+
+  td {
+    padding: 7px 12px;
+    text-align: right;
+    border-bottom: 1px solid var(--surface-2);
+  }
+
+  tbody tr:hover { background: var(--tint-amber); }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(16, 14, 12, 0.56);
+    display: none;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 10vh;
+    z-index: 100;
+  }
+
+  .modal-backdrop.open { display: flex; }
+
+  .modal-panel {
+    width: min(540px, 92vw);
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 6px 6px 0 var(--shadow);
+    overflow: hidden;
+  }
+
+  .modal-search {
+    width: 100%;
+    padding: 13px 16px;
+    border: none;
+    border-bottom: 1.5px solid var(--border);
+    background: var(--bg-alt);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 0.88rem;
+    outline: none;
+  }
+
+  .modal-list { max-height: 330px; overflow-y: auto; padding: 6px; }
+
+  .cmd-item {
+    width: 100%;
+    text-align: left;
+    padding: 9px 11px;
+    border: 1.5px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .cmd-item:hover, .cmd-item.selected {
+    background: var(--tint-amber);
+    border-color: var(--border);
+  }
+
+  .cmd-name { font-weight: 700; font-size: 0.83rem; }
+  .cmd-meta { font-family: var(--font-mono); font-size: 0.69rem; color: var(--ink-muted); }
+
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: var(--ink);
+    color: var(--bg);
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    font-weight: 700;
+    padding: 9px 14px;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid var(--border);
+    box-shadow: 3px 3px 0 var(--shadow);
+    opacity: 0;
+    transform: translateY(10px);
+    pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+    z-index: 200;
+  }
+
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline>
+          <polyline points="16 7 22 7 22 13"></polyline>
+        </svg>
+      </div>
+      <div>
+        <h1>Wealth &amp; EMI Lab</h1>
+        <p>SIP Compounding, Loan Prepayment Crushing &amp; Reverse Goal Planner</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn" id="cmdOpenBtn" type="button">Scenarios <span class="kbd">Ctrl+K</span></button>
+      <button class="btn" id="currencyBtn" type="button">Currency: ₹ INR</button>
+      <button class="btn" id="copyBtn" type="button">Copy Plan</button>
+      <button class="btn primary" id="csvBtn" type="button">Export CSV</button>
+      <button class="btn" id="themeBtn" type="button">Dark Mode</button>
+    </div>
+  </header>
+
+  <div class="nav-row">
+    <div class="mode-switcher" role="tablist">
+      <button class="tab-btn active" data-tab="sip" type="button">1. SIP &amp; Step-Up</button>
+      <button class="tab-btn" data-tab="loan" type="button">2. Loan EMI &amp; Prepay</button>
+      <button class="tab-btn" data-tab="goal" type="button">3. Goal Reverse-Plan</button>
+    </div>
+    <div class="preset-strip">
+      <button class="preset-pill" data-scenario="studentSip" type="button">First Job SIP (₹5k + 10%)</button>
+      <button class="preset-pill" data-scenario="eduLoan" type="button">Edu Loan (₹15L)</button>
+      <button class="preset-pill" data-scenario="homeLoan" type="button">Home Loan (₹60L + Prepay)</button>
+      <button class="preset-pill" data-scenario="croreGoal" type="button">₹1 Cr in 12 Yrs</button>
+    </div>
+  </div>
+
+  <main class="main-grid">
+    <!-- Left Column: Active Mode Controls -->
+    <aside class="card">
+      <div class="card-head">
+        <span class="card-title" id="controlsHeading">SIP &amp; Step-Up Inputs</span>
+        <span class="badge amber" id="controlsBadge">COMPOUNDING</span>
+      </div>
+
+      <!-- SIP Controls -->
+      <div class="card-body" id="panelSip">
+        <div class="ctrl-box">
+          <div class="ctrl-top">
+            <span class="ctrl-label">Monthly SIP Amount</span>
+            <div class="ctrl-input-wrap">
+              <span class="ctrl-unit cur-sym">₹</span>
+              <input class="num-input" id="sipMonthlyNum" type="number" min="500" max="500000" step="500" value="10000">
+            </div>
+          </div>
+          <input type="range" id="sipMonthly" min="500" max="150000" step="500" value="10000">
+          <div class="ctrl-hint"><span>500</span><span>1,50,000 / mo</span></div>
+        </div>
+
+        <div class="ctrl-box">
+          <div class="ctrl-top">
+            <span class="ctrl-label">Annual Step-Up (Hike)</span>
+            <div class="ctrl-input-wrap">
+              <input class="num-input" id="sipStepUpNum" type="number" min="0" max="30" step="1" value="10" style="width:52px;">
+              <span class="ctrl-unit">%/yr</span>
+            </div>
+          </div>
+          <input type="range" id="sipStepUp" min="0" max="25" step="1" value="10">
+          <div class="ctrl-hint"><span>0% (Flat)</span><span>25% / yr</span></div>
+        </div>
+
+        <div class="ctrl-box">
+          <div class="ctrl-top">
+            <span class="ctrl-label">Expected Annual Return</span>
+            <div class="ctrl-input-wrap">
+              <input class="num-input" id="sipRateNum" type="number" min="4" max="24" step="0.5" value="12" style="width:52px;">
+              <span class="ctrl-unit">%</span>
+            </div>
+          </div>
+          <input type="range" id="sipRate" min="5" max="22" step="0.5" value="12">
+          <div class="ctrl-hint"><span>5% (FD)</span><span>12% (Index)</span><span>22%</span></div>
+        </div>
+
+        <div class="ctrl-box">
+          <div class="ctrl-top">
+            <span class="ctrl-label">Investment Horizon</span>
+            <div class="ctrl-input-wrap">
+              <input class="num-input" id="sipYearsNum" type="number" min="1" max="40" step="1" value="15" style="width:52px;">
+              <span class="ctrl-unit">yrs</span>
+            </div>
+          </div>
+          <input type="range" id="sipYears" min="1" max="35" step="1" value="15">
+          <div class="ctrl-hint"><span>1 yr</span><span>35 yrs</span></div>
+        </div>
+
+        <div class="ctrl-box">
+          <div class="ctrl-top">
+            <span class="ctrl-label">Initial Lump Sum</span>
+            <div class="ctrl-input-wrap">
+              <span class="ctrl-unit cur-sym">₹</span>
+              <input class="num-input" id="sipLumpNum" type="number" min="0" max="10000000" step="10000" value="50000">
+            </div>
+          </div>
+          <input type="range" id="sipLump" min="0" max="2000000" step="10000" value="50000">
+          <div class="ctrl-hint"><span>0</span><span>20L</span></div>
+        </div>
+
+        <div class="toggle-row">
+          <label for="sipInflToggle">Adjust for 6% Annual Inflation (Real Value)</label>
+          <input type="checkbox" id="sipInflToggle" checked>
+        </div>
+      </div>
+
+      <!-- Loan Controls -->
+      <div class="card-body hidden" id="panelLoan">
+        <div class="ctrl-box">
+          <div class="ctrl-top">
+            <span class="ctrl-label">Loan Principal</span>
+            <div class="ctrl-input-wrap">
+              <span class="ctrl-unit cur-sym">₹</span>
+              <input class="num-input" id="loanAmtNum" type="number" min="50000" max="50000000" step="50000" value="4000000">
+            </div>
+          </div>
+          <input type="range" id="loanAmt" min="100000" max="15000000" step="50000" value="4000000">
+          <div class="ctrl-hint"><span>1L</span><span>1.5 Cr</span></div>
+        </div>
+
+        <div class="ctrl-box">
+          <div class="ctrl-top">
+            <span class="ctrl-label">Interest Rate (p.a.)</span>
+            <div class="ctrl-input-wrap">
+              <input class="num-input" id="loanRateNum" type="number" min="4" max="22" step="0.1" value="8.75" style="width:56px;">
+              <span class="ctrl-unit">%</span>
+            </div>
+          </div>
+          <input type="range" id="loanRate" min="5" max="18" step="0.1" value="8.75">
+          <div class="ctrl-hint"><span>5%</span><span>18%</span></div>
+        </div>
+
+        <div class="ctrl-box">
+          <div class="ctrl-top">
+            <span class="ctrl-label">Loan Tenure</span>
+            <div class="ctrl-input-wrap">
+              <input class="num-input" id="loanYearsNum" type="number" min="1" max="30" step="1" value="20" style="width:52px;">
+              <span class="ctrl-unit">yrs</span>
+            </div>
+          </div>
+          <input type="range" id="loanYears" min="1" max="30" step="1" value="20">
+          <div class="ctrl-hint"><span>1 yr</span><span>30 yrs</span></div>
+        </div>
+
+        <div class="ctrl-box">
+          <div class="ctrl-top">
+            <span class="ctrl-label">Extra Monthly Prepayment</span>
+            <div class="ctrl-input-wrap">
+              <span class="ctrl-unit cur-sym">₹</span>
+              <input class="num-input" id="loanExtraMoNum" type="number" min="0" max="200000" step="1000" value="5000">
+            </div>
+          </div>
+          <input type="range" id="loanExtraMo" min="0" max="50000" step="1000" value="5000">
+          <div class="ctrl-hint"><span>0</span><span>50k / mo extra</span></div>
+        </div>
+
+        <div class="ctrl-box">
+          <div class="ctrl-top">
+            <span class="ctrl-label">Annual Lump-Sum Prepay</span>
+            <div class="ctrl-input-wrap">
+              <span class="ctrl-unit cur-sym">₹</span>
+              <input class="num-input" id="loanAnnualPreNum" type="number" min="0" max="2000000" step="10000" value="50000">
+            </div>
+          </div>
+          <input type="range" id="loanAnnualPre" min="0" max="500000" step="10000" value="50000">
+          <div class="ctrl-hint"><span>0</span><span>5L / yr bonus</span></div>
+        </div>
+
+        <div class="toggle-row">
+          <label for="loanOneExtraEmi">Add 1 Extra EMI Every Year (Classic Hack)</label>
+          <input type="checkbox" id="loanOneExtraEmi">
+        </div>
+      </div>
+
+      <!-- Goal Reverse Controls -->
+      <div class="card-body hidden" id="panelGoal">
+        <div class="ctrl-box">
+          <div class="ctrl-top">
+            <span class="ctrl-label">Target Goal Corpus</span>
+            <div class="ctrl-input-wrap">
+              <span class="ctrl-unit cur-sym">₹</span>
+              <input class="num-input" id="goalTargetNum" type="number" min="100000" max="200000000" step="100000" value="10000000">
+            </div>
+          </div>
+          <input type="range" id="goalTarget" min="500000" max="50000000" step="250000" value="10000000">
+          <div class="ctrl-hint"><span>5L</span><span>5 Cr</span></div>
+        </div>
+
+        <div class="ctrl-box">
+          <div class="ctrl-top">
+            <span class="ctrl-label">Years to Goal</span>
+            <div class="ctrl-input-wrap">
+              <input class="num-input" id="goalYearsNum" type="number" min="1" max="35" step="1" value="12" style="width:52px;">
+              <span class="ctrl-unit">yrs</span>
+            </div>
+          </div>
+          <input type="range" id="goalYears" min="1" max="30" step="1" value="12">
+          <div class="ctrl-hint"><span>1 yr</span><span>30 yrs</span></div>
+        </div>
+
+        <div class="ctrl-box">
+          <div class="ctrl-top">
+            <span class="ctrl-label">Expected Annual Return</span>
+            <div class="ctrl-input-wrap">
+              <input class="num-input" id="goalRateNum" type="number" min="4" max="22" step="0.5" value="12" style="width:52px;">
+              <span class="ctrl-unit">%</span>
+            </div>
+          </div>
+          <input type="range" id="goalRate" min="5" max="20" step="0.5" value="12">
+          <div class="ctrl-hint"><span>5%</span><span>20%</span></div>
+        </div>
+
+        <div class="ctrl-box">
+          <div class="ctrl-top">
+            <span class="ctrl-label">Existing Savings Today</span>
+            <div class="ctrl-input-wrap">
+              <span class="ctrl-unit cur-sym">₹</span>
+              <input class="num-input" id="goalSeedNum" type="number" min="0" max="20000000" step="25000" value="200000">
+            </div>
+          </div>
+          <input type="range" id="goalSeed" min="0" max="5000000" step="25000" value="200000">
+          <div class="ctrl-hint"><span>0</span><span>50L</span></div>
+        </div>
+
+        <div class="toggle-row">
+          <label for="goalInflToggle">Inflate Goal Cost by 6% / yr Automatically</label>
+          <input type="checkbox" id="goalInflToggle">
+        </div>
+      </div>
+    </aside>
+
+    <!-- Right Column: KPIs, Live Interactive Canvas Chart, Insight, Year-by-Year Table -->
+    <section>
+      <div class="kpi-grid">
+        <div class="kpi-card highlight">
+          <div class="kpi-label" id="kpi1Label">Final Corpus</div>
+          <div class="kpi-val" id="kpi1Val">₹0</div>
+          <div class="kpi-sub" id="kpi1Sub">After 15 years</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" id="kpi2Label">Total Invested</div>
+          <div class="kpi-val" id="kpi2Val">₹0</div>
+          <div class="kpi-sub" id="kpi2Sub">Out of pocket</div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="kpi-label" id="kpi3Label">Wealth Gained</div>
+          <div class="kpi-val" id="kpi3Val">₹0</div>
+          <div class="kpi-sub" id="kpi3Sub">0.0x multiplier</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label" id="kpi4Label">Real Value (Today)</div>
+          <div class="kpi-val" id="kpi4Val">₹0</div>
+          <div class="kpi-sub" id="kpi4Sub">@ 6% inflation</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title" id="chartHeading">Compounding Growth Trajectory</span>
+          <span class="badge sky" id="chartHintBadge">Hover chart to inspect any year</span>
+        </div>
+
+        <div class="chart-wrap">
+          <canvas id="mainChart" width="840" height="310"></canvas>
+          <div class="chart-tooltip" id="chartTooltip"></div>
+        </div>
+
+        <div class="ratio-bar-wrap">
+          <div class="ratio-bar">
+            <div class="ratio-seg-a" id="ratioSegA" style="width:45%;"></div>
+            <div class="ratio-seg-b" id="ratioSegB" style="width:55%;"></div>
+          </div>
+          <div class="ratio-caption">
+            <span id="ratioLeftLabel">Invested: 45%</span>
+            <span id="ratioRightLabel">Gains: 55%</span>
+          </div>
+        </div>
+
+        <div class="chart-legend">
+          <div class="legend-list" id="chartLegend"></div>
+          <span id="chartFootMeta" style="color:var(--ink-muted);">Year 0 → Year 15</span>
+        </div>
+      </div>
+
+      <div class="insight-strip">
+        <span class="insight-tag">INSIGHT</span>
+        <div id="insightText">Increasing your SIP by 10% every year compounds significantly faster than a flat SIP.</div>
+      </div>
+
+      <div class="card table-card">
+        <div class="card-head">
+          <span class="card-title" id="tableHeading">Year-by-Year Schedule</span>
+          <span class="badge" id="tableRowCount">15 rows</span>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead id="schedHead"></thead>
+            <tbody id="schedBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Ctrl+K Command Palette -->
+<div class="modal-backdrop" id="cmdModal" role="dialog" aria-modal="true" aria-label="Quick Financial Scenarios">
+  <div class="modal-panel">
+    <input type="text" class="modal-search" id="cmdInput" placeholder="Search scenarios, calculators, or exports... (Esc to close)">
+    <div class="modal-list" id="cmdList"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // --- DOM References & Toast (Declared first) ---
+  const toastEl = document.getElementById('toast');
+  const mainChart = document.getElementById('mainChart');
+  const ctx = mainChart.getContext('2d');
+  const chartTooltip = document.getElementById('chartTooltip');
+
+  const controlsHeading = document.getElementById('controlsHeading');
+  const controlsBadge = document.getElementById('controlsBadge');
+  const panelSip = document.getElementById('panelSip');
+  const panelLoan = document.getElementById('panelLoan');
+  const panelGoal = document.getElementById('panelGoal');
+
+  const kpi1Label = document.getElementById('kpi1Label');
+  const kpi1Val = document.getElementById('kpi1Val');
+  const kpi1Sub = document.getElementById('kpi1Sub');
+  const kpi2Label = document.getElementById('kpi2Label');
+  const kpi2Val = document.getElementById('kpi2Val');
+  const kpi2Sub = document.getElementById('kpi2Sub');
+  const kpi3Label = document.getElementById('kpi3Label');
+  const kpi3Val = document.getElementById('kpi3Val');
+  const kpi3Sub = document.getElementById('kpi3Sub');
+  const kpi4Label = document.getElementById('kpi4Label');
+  const kpi4Val = document.getElementById('kpi4Val');
+  const kpi4Sub = document.getElementById('kpi4Sub');
+
+  const chartHeading = document.getElementById('chartHeading');
+  const chartLegend = document.getElementById('chartLegend');
+  const chartFootMeta = document.getElementById('chartFootMeta');
+  const ratioSegA = document.getElementById('ratioSegA');
+  const ratioSegB = document.getElementById('ratioSegB');
+  const ratioLeftLabel = document.getElementById('ratioLeftLabel');
+  const ratioRightLabel = document.getElementById('ratioRightLabel');
+  const insightText = document.getElementById('insightText');
+
+  const tableHeading = document.getElementById('tableHeading');
+  const tableRowCount = document.getElementById('tableRowCount');
+  const schedHead = document.getElementById('schedHead');
+  const schedBody = document.getElementById('schedBody');
+
+  const currencyBtn = document.getElementById('currencyBtn');
+  const copyBtn = document.getElementById('copyBtn');
+  const csvBtn = document.getElementById('csvBtn');
+  const themeBtn = document.getElementById('themeBtn');
+  const cmdOpenBtn = document.getElementById('cmdOpenBtn');
+  const cmdModal = document.getElementById('cmdModal');
+  const cmdInput = document.getElementById('cmdInput');
+  const cmdList = document.getElementById('cmdList');
+
+  let toastTimer = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  // --- State ---
+  const state = {
+    tab: 'sip',
+    currency: 'INR',
+    hoverIdx: -1,
+    lastData: null
+  };
+
+  // Currency Formatter (Indian Lakhs/Crores for INR, K/M for USD)
+  function fmtMoney(n, compact = true) {
+    const abs = Math.abs(n);
+    const sign = n < 0 ? '-' : '';
+    if (state.currency === 'INR') {
+      if (compact) {
+        if (abs >= 1e7) return `${sign}₹${(abs / 1e7).toFixed(2)} Cr`;
+        if (abs >= 1e5) return `${sign}₹${(abs / 1e5).toFixed(2)} L`;
+        if (abs >= 1e3) return `${sign}₹${(abs / 1e3).toFixed(1)}k`;
+      }
+      return `${sign}₹${Math.round(abs).toLocaleString('en-IN')}`;
+    } else {
+      if (compact) {
+        if (abs >= 1e6) return `${sign}$${(abs / 1e6).toFixed(2)}M`;
+        if (abs >= 1e3) return `${sign}$${(abs / 1e3).toFixed(1)}k`;
+      }
+      return `${sign}$${Math.round(abs).toLocaleString('en-US')}`;
+    }
+  }
+
+  // Bind paired range + number inputs
+  function bindPair(rangeId, numId) {
+    const r = document.getElementById(rangeId);
+    const n = document.getElementById(numId);
+    r.addEventListener('input', () => { n.value = r.value; recalculate(); });
+    n.addEventListener('input', () => {
+      const val = Number(n.value);
+      if (isFinite(val)) {
+        r.value = Math.min(Number(r.max), Math.max(Number(r.min), val));
+        recalculate();
+      }
+    });
+    return {
+      get: () => Math.max(0, Number(n.value) || 0),
+      set: (v) => { n.value = v; r.value = Math.min(Number(r.max), Math.max(Number(r.min), v)); }
+    };
+  }
+
+  const inputs = {
+    sipMonthly: bindPair('sipMonthly', 'sipMonthlyNum'),
+    sipStepUp: bindPair('sipStepUp', 'sipStepUpNum'),
+    sipRate: bindPair('sipRate', 'sipRateNum'),
+    sipYears: bindPair('sipYears', 'sipYearsNum'),
+    sipLump: bindPair('sipLump', 'sipLumpNum'),
+    sipInfl: document.getElementById('sipInflToggle'),
+
+    loanAmt: bindPair('loanAmt', 'loanAmtNum'),
+    loanRate: bindPair('loanRate', 'loanRateNum'),
+    loanYears: bindPair('loanYears', 'loanYearsNum'),
+    loanExtraMo: bindPair('loanExtraMo', 'loanExtraMoNum'),
+    loanAnnualPre: bindPair('loanAnnualPre', 'loanAnnualPreNum'),
+    loanOneExtraEmi: document.getElementById('loanOneExtraEmi'),
+
+    goalTarget: bindPair('goalTarget', 'goalTargetNum'),
+    goalYears: bindPair('goalYears', 'goalYearsNum'),
+    goalRate: bindPair('goalRate', 'goalRateNum'),
+    goalSeed: bindPair('goalSeed', 'goalSeedNum'),
+    goalInfl: document.getElementById('goalInflToggle')
+  };
+
+  inputs.sipInfl.addEventListener('change', recalculate);
+  inputs.loanOneExtraEmi.addEventListener('change', recalculate);
+  inputs.goalInfl.addEventListener('change', recalculate);
+
+  // --- Financial Engines ---
+  function calcSip() {
+    const monthly0 = inputs.sipMonthly.get();
+    const stepUp = inputs.sipStepUp.get() / 100;
+    const annualRate = inputs.sipRate.get() / 100;
+    const years = Math.max(1, Math.min(40, Math.round(inputs.sipYears.get())));
+    const lump = inputs.sipLump.get();
+    const useInfl = inputs.sipInfl.checked;
+    const rMo = annualRate / 12;
+
+    let balance = lump;
+    let invested = lump;
+    const rows = [];
+
+    for (let y = 1; y <= years; y++) {
+      const curMonthly = monthly0 * Math.pow(1 + stepUp, y - 1);
+      for (let m = 0; m < 12; m++) {
+        balance = (balance + curMonthly) * (1 + rMo);
+        invested += curMonthly;
+      }
+      const realVal = balance / Math.pow(1.06, y);
+      rows.push({
+        year: y,
+        monthlySip: curMonthly,
+        invested,
+        gains: Math.max(0, balance - invested),
+        total: balance,
+        realVal
+      });
+    }
+
+    const last = rows[rows.length - 1];
+    return { type: 'sip', years, useInfl, rows, last };
+  }
+
+  function calcLoan() {
+    const P = Math.max(1000, inputs.loanAmt.get());
+    const annualRate = inputs.loanRate.get() / 100;
+    const years = Math.max(1, Math.min(30, Math.round(inputs.loanYears.get())));
+    const extraMo = inputs.loanExtraMo.get();
+    const annualPre = inputs.loanAnnualPre.get();
+    const oneExtraEmi = inputs.loanOneExtraEmi.checked;
+
+    const r = annualRate / 12;
+    const n = years * 12;
+    const emi = r === 0 ? P / n : (P * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
+
+    // Baseline schedule (no prepayment)
+    let baseBal = P;
+    let baseTotalInt = 0;
+    const baseYearEnd = [];
+    for (let m = 1; m <= n; m++) {
+      const interest = baseBal * r;
+      const princ = Math.min(baseBal, emi - interest);
+      baseBal = Math.max(0, baseBal - princ);
+      baseTotalInt += interest;
+      if (m % 12 === 0 || m === n) baseYearEnd.push(baseBal);
+    }
+
+    // Accelerated schedule (with prepayments)
+    let accBal = P;
+    let accTotalInt = 0;
+    let monthsTaken = 0;
+    const rows = [];
+    let yearInt = 0, yearPrinc = 0;
+
+    for (let m = 1; m <= n; m++) {
+      if (accBal > 0.5) {
+        monthsTaken = m;
+        const interest = accBal * r;
+        let payment = emi + extraMo;
+        if (m % 12 === 0) {
+          payment += annualPre + (oneExtraEmi ? emi : 0);
+        }
+        const princ = Math.min(accBal, Math.max(0, payment - interest));
+        accBal = Math.max(0, accBal - princ);
+        accTotalInt += interest;
+        yearInt += interest;
+        yearPrinc += princ;
+      }
+      if (m % 12 === 0 || m === n) {
+        const yIdx = Math.ceil(m / 12);
+        rows.push({
+          year: yIdx,
+          baseBal: baseYearEnd[yIdx - 1] || 0,
+          accBal,
+          yearPrinc,
+          yearInt,
+          cumInt: accTotalInt
+        });
+        yearInt = 0;
+        yearPrinc = 0;
+      }
+    }
+
+    const monthsSaved = Math.max(0, n - monthsTaken);
+    const interestSaved = Math.max(0, baseTotalInt - accTotalInt);
+
+    return {
+      type: 'loan', P, emi, years, monthsTaken, monthsSaved,
+      baseTotalInt, accTotalInt, interestSaved, rows
+    };
+  }
+
+  function calcGoal() {
+    const rawTarget = Math.max(10000, inputs.goalTarget.get());
+    const years = Math.max(1, Math.min(35, Math.round(inputs.goalYears.get())));
+    const annualRate = inputs.goalRate.get() / 100;
+    const seed = inputs.goalSeed.get();
+    const inflate = inputs.goalInfl.checked;
+
+    const effectiveTarget = inflate ? rawTarget * Math.pow(1.06, years) : rawTarget;
+    const rMo = annualRate / 12;
+    const n = years * 12;
+    const seedFuture = seed * Math.pow(1 + rMo, n);
+    const gap = Math.max(0, effectiveTarget - seedFuture);
+
+    // Solve flat monthly SIP: FV = PMT * [((1+r)^n - 1)/r] * (1+r)
+    const factor = rMo === 0 ? n : ((Math.pow(1 + rMo, n) - 1) / rMo) * (1 + rMo);
+    const flatSip = gap / factor;
+
+    // Solve 10% step-up starting SIP via unit simulation
+    let unitBal = 0;
+    for (let y = 1; y <= years; y++) {
+      const mAmt = Math.pow(1.10, y - 1);
+      for (let m = 0; m < 12; m++) unitBal = (unitBal + mAmt) * (1 + rMo);
+    }
+    const stepUpStartSip = gap / Math.max(1, unitBal);
+
+    // Build trajectory for Flat SIP
+    let bal = seed;
+    let inv = seed;
+    const rows = [];
+    for (let y = 1; y <= years; y++) {
+      for (let m = 0; m < 12; m++) {
+        bal = (bal + flatSip) * (1 + rMo);
+        inv += flatSip;
+      }
+      rows.push({
+        year: y,
+        invested: inv,
+        total: bal,
+        gains: Math.max(0, bal - inv),
+        targetLine: effectiveTarget
+      });
+    }
+
+    return {
+      type: 'goal', rawTarget, effectiveTarget, years, seed,
+      flatSip, stepUpStartSip, inflate, rows,
+      totalInvested: inv, totalGains: Math.max(0, bal - inv)
+    };
+  }
+
+  // --- Render UI + Chart + Table ---
+  function recalculate() {
+    let data;
+    if (state.tab === 'sip') data = calcSip();
+    else if (state.tab === 'loan') data = calcLoan();
+    else data = calcGoal();
+    state.lastData = data;
+    state.hoverIdx = -1;
+    chartTooltip.style.display = 'none';
+
+    if (data.type === 'sip') {
+      const { last, years, useInfl, rows } = data;
+      const mult = last.invested > 0 ? (last.total / last.invested).toFixed(2) : '1.00';
+      const invPct = Math.round((last.invested / Math.max(1, last.total)) * 100);
+      const gainPct = 100 - invPct;
+
+      kpi1Label.textContent = 'Final Corpus';
+      kpi1Val.textContent = fmtMoney(last.total);
+      kpi1Sub.textContent = `End of Year ${years}`;
+
+      kpi2Label.textContent = 'Total Invested';
+      kpi2Val.textContent = fmtMoney(last.invested);
+      kpi2Sub.textContent = `${invPct}% of final wealth`;
+
+      kpi3Label.textContent = 'Compounding Gains';
+      kpi3Val.textContent = fmtMoney(last.gains);
+      kpi3Sub.textContent = `${mult}x total multiplier`;
+
+      kpi4Label.textContent = 'Real Value (Today)';
+      kpi4Val.textContent = fmtMoney(last.realVal);
+      kpi4Sub.textContent = useInfl ? 'Adjusted @ 6% inflation' : 'Inflation line hidden';
+
+      chartHeading.textContent = 'SIP Compounding & Wealth Growth';
+      chartFootMeta.textContent = `Year 1 → Year ${years} · Final SIP: ${fmtMoney(last.monthlySip, false)}/mo`;
+      ratioSegA.className = 'ratio-seg-a';
+      ratioSegB.className = 'ratio-seg-b';
+      ratioSegA.style.width = `${invPct}%`;
+      ratioSegB.style.width = `${gainPct}%`;
+      ratioLeftLabel.textContent = `Invested Capital: ${invPct}%`;
+      ratioRightLabel.textContent = `Compounding Gains: ${gainPct}%`;
+
+      chartLegend.innerHTML = `
+        <span><span class="swatch" style="background:var(--accent-sage);"></span>Total Corpus</span>
+        <span><span class="swatch" style="background:var(--accent-sky);"></span>Invested Capital</span>
+        ${useInfl ? `<span><span class="swatch" style="background:var(--accent-amber);"></span>Real Value (6% Infl.)</span>` : ''}
+      `;
+
+      insightText.textContent = `Your money multiplies ${mult}x over ${years} years—${gainPct}% of your final ${fmtMoney(last.total)} corpus comes purely from compounding gains rather than out-of-pocket deposits.`;
+
+      tableHeading.textContent = 'Year-by-Year SIP Growth Table';
+      tableRowCount.textContent = `${rows.length} years`;
+      schedHead.innerHTML = `<tr><th>Year</th><th>Monthly SIP</th><th>Total Invested</th><th>Est. Gains</th><th>Total Corpus</th><th>Real Value</th></tr>`;
+      schedBody.innerHTML = rows.map(r => `
+        <tr>
+          <td>Yr ${r.year}</td>
+          <td>${fmtMoney(r.monthlySip, false)}</td>
+          <td>${fmtMoney(r.invested)}</td>
+          <td>${fmtMoney(r.gains)}</td>
+          <td><strong>${fmtMoney(r.total)}</strong></td>
+          <td>${fmtMoney(r.realVal)}</td>
+        </tr>
+      `).join('');
+    } else if (data.type === 'loan') {
+      const { P, emi, years, monthsTaken, monthsSaved, accTotalInt, interestSaved, rows } = data;
+      const savedY = Math.floor(monthsSaved / 12);
+      const savedM = monthsSaved % 12;
+      const totalPaid = P + accTotalInt;
+      const pPct = Math.round((P / Math.max(1, totalPaid)) * 100);
+      const iPct = 100 - pPct;
+
+      kpi1Label.textContent = 'Monthly EMI';
+      kpi1Val.textContent = fmtMoney(emi, false);
+      kpi1Sub.textContent = `Base ${years}-yr schedule`;
+
+      kpi2Label.textContent = 'Interest Saved';
+      kpi2Val.textContent = fmtMoney(interestSaved);
+      kpi2Sub.textContent = monthsSaved > 0 ? 'Via prepayments' : 'Add prepay to save';
+
+      kpi3Label.textContent = 'Time Shaved Off';
+      kpi3Val.textContent = monthsSaved > 0 ? `${savedY}y ${savedM}m` : '0m';
+      kpi3Sub.textContent = `Paid off in ${(monthsTaken / 12).toFixed(1)} yrs`;
+
+      kpi4Label.textContent = 'Total Interest Paid';
+      kpi4Val.textContent = fmtMoney(accTotalInt);
+      kpi4Sub.textContent = `Total outlay: ${fmtMoney(totalPaid)}`;
+
+      chartHeading.textContent = 'Loan Balance Payoff: Standard vs. Prepayment';
+      chartFootMeta.textContent = `Original: ${years * 12} mos → Accelerated: ${monthsTaken} mos`;
+      ratioSegA.className = 'ratio-seg-a';
+      ratioSegB.className = 'ratio-seg-coral';
+      ratioSegA.style.width = `${pPct}%`;
+      ratioSegB.style.width = `${iPct}%`;
+      ratioLeftLabel.textContent = `Principal: ${pPct}% (${fmtMoney(P)})`;
+      ratioRightLabel.textContent = `Interest: ${iPct}% (${fmtMoney(accTotalInt)})`;
+
+      chartLegend.innerHTML = `
+        <span><span class="swatch" style="background:var(--accent-coral);"></span>Original Balance</span>
+        <span><span class="swatch" style="background:var(--accent-sage);"></span>With Prepayments</span>
+      `;
+
+      insightText.textContent = monthsSaved > 0
+        ? `Your prepayment strategy slashes ${savedY} yrs ${savedM} mos off the loan and saves ${fmtMoney(interestSaved)} in bank interest—guaranteed risk-free return equal to your ${inputs.loanRate.get()}% loan rate.`
+        : `Without prepayments, you'll pay ${fmtMoney(accTotalInt)} in interest (${iPct}% of total outlay). Try toggling "1 Extra EMI Every Year" to see the instant payoff drop.`;
+
+      tableHeading.textContent = 'Annual Loan Amortization & Prepayment Schedule';
+      tableRowCount.textContent = `${rows.length} years`;
+      schedHead.innerHTML = `<tr><th>Year</th><th>Principal Paid</th><th>Interest Paid</th><th>Original Bal</th><th>Prepay Bal</th></tr>`;
+      schedBody.innerHTML = rows.map(r => `
+        <tr>
+          <td>Yr ${r.year}</td>
+          <td>${fmtMoney(r.yearPrinc)}</td>
+          <td>${fmtMoney(r.yearInt)}</td>
+          <td>${fmtMoney(r.baseBal)}</td>
+          <td><strong>${fmtMoney(r.accBal)}</strong></td>
+        </tr>
+      `).join('');
+    } else {
+      const { effectiveTarget, years, flatSip, stepUpStartSip, inflate, rows, totalInvested, totalGains } = data;
+      const invPct = Math.round((totalInvested / Math.max(1, effectiveTarget)) * 100);
+      const gainPct = 100 - invPct;
+
+      kpi1Label.textContent = 'Required Flat SIP';
+      kpi1Val.textContent = `${fmtMoney(flatSip, false)}/mo`;
+      kpi1Sub.textContent = `Every month for ${years} yrs`;
+
+      kpi2Label.textContent = 'Or 10% Step-Up SIP';
+      kpi2Val.textContent = `${fmtMoney(stepUpStartSip, false)}/mo`;
+      kpi2Sub.textContent = 'Start lower, hike 10%/yr';
+
+      kpi3Label.textContent = 'Target Corpus';
+      kpi3Val.textContent = fmtMoney(effectiveTarget);
+      kpi3Sub.textContent = inflate ? 'Inflation-adjusted (6%)' : 'Nominal target';
+
+      kpi4Label.textContent = 'Market Contribution';
+      kpi4Val.textContent = fmtMoney(totalGains);
+      kpi4Sub.textContent = `${gainPct}% earned via growth`;
+
+      chartHeading.textContent = 'Path to Financial Goal';
+      chartFootMeta.textContent = `Flat SIP ${fmtMoney(flatSip, false)}/mo → Goal ${fmtMoney(effectiveTarget)}`;
+      ratioSegA.className = 'ratio-seg-a';
+      ratioSegB.className = 'ratio-seg-b';
+      ratioSegA.style.width = `${invPct}%`;
+      ratioSegB.style.width = `${gainPct}%`;
+      ratioLeftLabel.textContent = `Your Contributions: ${invPct}%`;
+      ratioRightLabel.textContent = `Compounding Growth: ${gainPct}%`;
+
+      chartLegend.innerHTML = `
+        <span><span class="swatch" style="background:var(--accent-sage);"></span>Projected Portfolio</span>
+        <span><span class="swatch" style="background:var(--accent-sky);"></span>Your Contributions</span>
+        <span><span class="swatch" style="background:var(--accent-coral);"></span>Goal Target Line</span>
+      `;
+
+      insightText.textContent = `To hit ${fmtMoney(effectiveTarget)} in ${years} years, invest ${fmtMoney(flatSip, false)}/mo flat—or start lighter at ${fmtMoney(stepUpStartSip, false)}/mo and increase your SIP by 10% each year as your income grows.`;
+
+      tableHeading.textContent = 'Goal Milestone Trajectory';
+      tableRowCount.textContent = `${rows.length} years`;
+      schedHead.innerHTML = `<tr><th>Year</th><th>Total Contributed</th><th>Market Gains</th><th>Projected Value</th><th>% of Goal</th></tr>`;
+      schedBody.innerHTML = rows.map(r => `
+        <tr>
+          <td>Yr ${r.year}</td>
+          <td>${fmtMoney(r.invested)}</td>
+          <td>${fmtMoney(r.gains)}</td>
+          <td><strong>${fmtMoney(r.total)}</strong></td>
+          <td>${Math.min(100, Math.round((r.total / effectiveTarget) * 100))}%</td>
+        </tr>
+      `).join('');
+    }
+
+    drawChart();
+  }
+
+  // --- Interactive 2D Canvas Chart ---
+  function drawChart() {
+    const data = state.lastData;
+    if (!data) return;
+
+    const W = mainChart.width;
+    const H = mainChart.height;
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const pad = { top: 22, right: 24, bottom: 34, left: 74 };
+    const plotW = W - pad.left - pad.right;
+    const plotH = H - pad.top - pad.bottom;
+
+    ctx.clearRect(0, 0, W, H);
+
+    const rows = data.rows;
+    const n = rows.length;
+    if (n === 0) return;
+
+    let maxVal = 1;
+    if (data.type === 'sip') maxVal = rows[n - 1].total * 1.06;
+    else if (data.type === 'loan') maxVal = data.P * 1.05;
+    else maxVal = data.effectiveTarget * 1.08;
+
+    const xAt = (i) => pad.left + (n === 1 ? plotW : (i / (n - 1)) * plotW);
+    const yAt = (v) => pad.top + plotH - (Math.max(0, v) / maxVal) * plotH;
+
+    // Horizontal grid & Y-axis ticks
+    ctx.font = '11px monospace';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    const gridSteps = 4;
+    for (let g = 0; g <= gridSteps; g++) {
+      const val = (maxVal / gridSteps) * g;
+      const y = yAt(val);
+      ctx.strokeStyle = isDark ? '#35302A' : '#E5DAC9';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, y);
+      ctx.lineTo(W - pad.right, y);
+      ctx.stroke();
+
+      ctx.fillStyle = isDark ? '#B5AA9C' : '#5C554B';
+      ctx.fillText(fmtMoney(val), pad.left - 8, y);
+    }
+
+    // X-axis year ticks
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    const step = n <= 10 ? 1 : n <= 20 ? 2 : 5;
+    for (let i = 0; i < n; i++) {
+      if (i === 0 || i === n - 1 || (rows[i].year % step === 0)) {
+        ctx.fillStyle = isDark ? '#B5AA9C' : '#5C554B';
+        ctx.fillText(`Y${rows[i].year}`, xAt(i), H - pad.bottom + 8);
+      }
+    }
+
+    // Helper: draw filled area + stroke line
+    function drawAreaLine(vals, strokeCol, fillCol, dashed = false) {
+      ctx.save();
+      if (fillCol) {
+        ctx.beginPath();
+        ctx.moveTo(xAt(0), yAt(0));
+        vals.forEach((v, i) => ctx.lineTo(xAt(i), yAt(v)));
+        ctx.lineTo(xAt(n - 1), yAt(0));
+        ctx.closePath();
+        ctx.fillStyle = fillCol;
+        ctx.fill();
+      }
+      ctx.beginPath();
+      if (dashed) ctx.setLineDash([6, 4]);
+      vals.forEach((v, i) => {
+        if (i === 0) ctx.moveTo(xAt(i), yAt(v));
+        else ctx.lineTo(xAt(i), yAt(v));
+      });
+      ctx.strokeStyle = strokeCol;
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    const colSage = isDark ? '#6EC08B' : '#4E9368';
+    const colSky = isDark ? '#65A7DB' : '#4586B8';
+    const colAmber = isDark ? '#F0B254' : '#E5A03D';
+    const colCoral = isDark ? '#EB7365' : '#D45849';
+
+    if (data.type === 'sip') {
+      drawAreaLine(rows.map(r => r.total), colSage, isDark ? 'rgba(110,192,139,0.22)' : 'rgba(78,147,104,0.22)');
+      drawAreaLine(rows.map(r => r.invested), colSky, isDark ? 'rgba(101,167,219,0.24)' : 'rgba(69,134,184,0.24)');
+      if (data.useInfl) {
+        drawAreaLine(rows.map(r => r.realVal), colAmber, null, true);
+      }
+    } else if (data.type === 'loan') {
+      drawAreaLine(rows.map(r => r.baseBal), colCoral, isDark ? 'rgba(235,115,101,0.14)' : 'rgba(212,88,73,0.13)', true);
+      drawAreaLine(rows.map(r => r.accBal), colSage, isDark ? 'rgba(110,192,139,0.22)' : 'rgba(78,147,104,0.22)');
+    } else {
+      drawAreaLine(rows.map(r => r.total), colSage, isDark ? 'rgba(110,192,139,0.22)' : 'rgba(78,147,104,0.22)');
+      drawAreaLine(rows.map(r => r.invested), colSky, isDark ? 'rgba(101,167,219,0.24)' : 'rgba(69,134,184,0.24)');
+      // Target horizontal dashed line
+      const ty = yAt(data.effectiveTarget);
+      ctx.save();
+      ctx.setLineDash([7, 4]);
+      ctx.strokeStyle = colCoral;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, ty);
+      ctx.lineTo(W - pad.right, ty);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Hover indicator dot & vertical guide
+    if (state.hoverIdx >= 0 && state.hoverIdx < n) {
+      const i = state.hoverIdx;
+      const hx = xAt(i);
+      ctx.save();
+      ctx.strokeStyle = isDark ? 'rgba(245,239,230,0.55)' : 'rgba(29,27,24,0.45)';
+      ctx.setLineDash([3, 3]);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(hx, pad.top);
+      ctx.lineTo(hx, H - pad.bottom);
+      ctx.stroke();
+
+      const primaryVal = data.type === 'loan' ? rows[i].accBal : rows[i].total;
+      ctx.fillStyle = colAmber;
+      ctx.strokeStyle = isDark ? '#1A1816' : '#1D1B18';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(hx, yAt(primaryVal), 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // Hover interactivity on Chart
+  mainChart.addEventListener('mousemove', (e) => {
+    const data = state.lastData;
+    if (!data || !data.rows.length) return;
+    const rect = mainChart.getBoundingClientRect();
+    const scaleX = mainChart.width / rect.width;
+    const mx = (e.clientX - rect.left) * scaleX;
+    const padLeft = 74, padRight = 24;
+    const plotW = mainChart.width - padLeft - padRight;
+    const frac = Math.max(0, Math.min(1, (mx - padLeft) / plotW));
+    const idx = Math.round(frac * (data.rows.length - 1));
+    state.hoverIdx = idx;
+    drawChart();
+
+    const r = data.rows[idx];
+    let html = `<strong>Year ${r.year}</strong><br>`;
+    if (data.type === 'sip') {
+      html += `Corpus: ${fmtMoney(r.total)}<br>Invested: ${fmtMoney(r.invested)}<br>Gains: ${fmtMoney(r.gains)}`;
+      if (data.useInfl) html += `<br>Real: ${fmtMoney(r.realVal)}`;
+    } else if (data.type === 'loan') {
+      html += `Prepay Bal: ${fmtMoney(r.accBal)}<br>Orig Bal: ${fmtMoney(r.baseBal)}<br>Yr Interest: ${fmtMoney(r.yearInt)}`;
+    } else {
+      html += `Projected: ${fmtMoney(r.total)}<br>Invested: ${fmtMoney(r.invested)}<br>Goal: ${fmtMoney(r.targetLine)}`;
+    }
+    chartTooltip.innerHTML = html;
+    chartTooltip.style.display = 'block';
+    const leftPx = Math.min(rect.width - 195, Math.max(12, e.clientX - rect.left + 14));
+    chartTooltip.style.left = `${leftPx}px`;
+    chartTooltip.style.top = `18px`;
+  });
+
+  mainChart.addEventListener('mouseleave', () => {
+    state.hoverIdx = -1;
+    chartTooltip.style.display = 'none';
+    drawChart();
+  });
+
+  // --- Tab Switching ---
+  function switchTab(tab) {
+    state.tab = tab;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    panelSip.classList.toggle('hidden', tab !== 'sip');
+    panelLoan.classList.toggle('hidden', tab !== 'loan');
+    panelGoal.classList.toggle('hidden', tab !== 'goal');
+
+    if (tab === 'sip') {
+      controlsHeading.textContent = 'SIP & Step-Up Inputs';
+      controlsBadge.textContent = 'COMPOUNDING';
+    } else if (tab === 'loan') {
+      controlsHeading.textContent = 'Loan EMI & Prepayment Inputs';
+      controlsBadge.textContent = 'DEBT CRUSHER';
+    } else {
+      controlsHeading.textContent = 'Goal Reverse-Plan Inputs';
+      controlsBadge.textContent = 'REVERSE SOLVER';
+    }
+    recalculate();
+  }
+
+  document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+  // --- Scenarios / Presets ---
+  const SCENARIOS = {
+    studentSip: {
+      name: 'First Job SIP (₹5k/mo + 10% Step-Up)',
+      desc: 'Classic starter wealth plan over 15 years @ 12%',
+      run: () => {
+        inputs.sipMonthly.set(5000); inputs.sipStepUp.set(10); inputs.sipRate.set(12);
+        inputs.sipYears.set(15); inputs.sipLump.set(25000); inputs.sipInfl.checked = true;
+        switchTab('sip');
+        showToast('Loaded: First Job SIP');
+      }
+    },
+    eduLoan: {
+      name: 'Education Loan (₹15L @ 10.5%)',
+      desc: '10-year education loan with ₹3k/mo extra prepayment',
+      run: () => {
+        inputs.loanAmt.set(1500000); inputs.loanRate.set(10.5); inputs.loanYears.set(10);
+        inputs.loanExtraMo.set(3000); inputs.loanAnnualPre.set(25000); inputs.loanOneExtraEmi.checked = true;
+        switchTab('loan');
+        showToast('Loaded: Education Loan');
+      }
+    },
+    homeLoan: {
+      name: 'Home Loan (₹60L @ 8.75% + 1 Extra EMI)',
+      desc: 'See how 1 extra EMI/yr + ₹50k annual bonus crushes a 20-yr loan',
+      run: () => {
+        inputs.loanAmt.set(6000000); inputs.loanRate.set(8.75); inputs.loanYears.set(20);
+        inputs.loanExtraMo.set(5000); inputs.loanAnnualPre.set(50000); inputs.loanOneExtraEmi.checked = true;
+        switchTab('loan');
+        showToast('Loaded: Home Loan Prepayment');
+      }
+    },
+    croreGoal: {
+      name: '₹1 Crore Goal in 12 Years',
+      desc: 'Reverse-solve exact monthly SIP needed to hit ₹1 Cr',
+      run: () => {
+        inputs.goalTarget.set(10000000); inputs.goalYears.set(12); inputs.goalRate.set(12);
+        inputs.goalSeed.set(200000); inputs.goalInfl.checked = false;
+        switchTab('goal');
+        showToast('Loaded: ₹1 Crore Goal');
+      }
+    }
+  };
+
+  document.querySelectorAll('.preset-pill').forEach(p => {
+    p.addEventListener('click', () => {
+      const sc = SCENARIOS[p.dataset.scenario];
+      if (sc) sc.run();
+    });
+  });
+
+  // Currency Toggle
+  function toggleCurrency() {
+    state.currency = state.currency === 'INR' ? 'USD' : 'INR';
+    const sym = state.currency === 'INR' ? '₹' : '$';
+    currencyBtn.textContent = state.currency === 'INR' ? 'Currency: ₹ INR' : 'Currency: $ USD';
+    document.querySelectorAll('.cur-sym').forEach(el => { el.textContent = sym; });
+    recalculate();
+    showToast(`Switched to ${state.currency}`);
+  }
+  currencyBtn.addEventListener('click', toggleCurrency);
+
+  // Copy Plan Summary
+  copyBtn.addEventListener('click', () => {
+    const d = state.lastData;
+    if (!d) return;
+    let text = `Wealth & EMI Lab — ${controlsHeading.textContent}\n`;
+    text += `• ${kpi1Label.textContent}: ${kpi1Val.textContent} (${kpi1Sub.textContent})\n`;
+    text += `• ${kpi2Label.textContent}: ${kpi2Val.textContent} (${kpi2Sub.textContent})\n`;
+    text += `• ${kpi3Label.textContent}: ${kpi3Val.textContent} (${kpi3Sub.textContent})\n`;
+    text += `• ${kpi4Label.textContent}: ${kpi4Val.textContent} (${kpi4Sub.textContent})\n`;
+    text += `Insight: ${insightText.textContent}`;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => showToast('Plan summary copied!')).catch(() => showToast('Summary ready'));
+    } else {
+      showToast('Clipboard unavailable');
+    }
+  });
+
+  // Export CSV
+  csvBtn.addEventListener('click', () => {
+    const d = state.lastData;
+    if (!d) return;
+    let lines = [];
+    if (d.type === 'sip') {
+      lines.push('Year,Monthly_SIP,Total_Invested,Est_Gains,Total_Corpus,Real_Value');
+      d.rows.forEach(r => lines.push(`${r.year},${Math.round(r.monthlySip)},${Math.round(r.invested)},${Math.round(r.gains)},${Math.round(r.total)},${Math.round(r.realVal)}`));
+    } else if (d.type === 'loan') {
+      lines.push('Year,Principal_Paid,Interest_Paid,Original_Balance,Prepay_Balance');
+      d.rows.forEach(r => lines.push(`${r.year},${Math.round(r.yearPrinc)},${Math.round(r.yearInt)},${Math.round(r.baseBal)},${Math.round(r.accBal)}`));
+    } else {
+      lines.push('Year,Total_Contributed,Market_Gains,Projected_Value,Goal_Target');
+      d.rows.forEach(r => lines.push(`${r.year},${Math.round(r.invested)},${Math.round(r.gains)},${Math.round(r.total)},${Math.round(r.targetLine)}`));
+    }
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `wealth-emi-lab-${d.type}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast(`Exported ${d.type} CSV!`);
+  });
+
+  // Theme Toggle
+  function applyTheme(dark) {
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    themeBtn.textContent = dark ? 'Light Mode' : 'Dark Mode';
+    try { localStorage.setItem('wealth-emi-theme', dark ? 'dark' : 'light'); } catch (_) {}
+    drawChart();
+  }
+  themeBtn.addEventListener('click', () => {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    applyTheme(!isDark);
+  });
+  try {
+    if (localStorage.getItem('wealth-emi-theme') === 'dark') applyTheme(true);
+  } catch (_) {}
+
+  // Ctrl+K Palette
+  const COMMANDS = [
+    ...Object.values(SCENARIOS).map(s => ({ name: s.name, meta: s.desc, run: s.run })),
+    { name: 'Switch to SIP & Step-Up Calculator', meta: 'Tab 1', run: () => switchTab('sip') },
+    { name: 'Switch to Loan EMI & Prepayment', meta: 'Tab 2', run: () => switchTab('loan') },
+    { name: 'Switch to Goal Reverse-Planner', meta: 'Tab 3', run: () => switchTab('goal') },
+    { name: 'Toggle Currency (₹ INR / $ USD)', meta: 'Format all figures', run: toggleCurrency },
+    { name: 'Export Current Schedule as CSV', meta: 'Download spreadsheet', run: () => csvBtn.click() },
+    { name: 'Toggle Dark / Light Mode', meta: 'Warm Paper / Espresso Dark', run: () => themeBtn.click() }
+  ];
+
+  function renderCmdList(q) {
+    const query = q.trim().toLowerCase();
+    const hits = COMMANDS.filter(c => c.name.toLowerCase().includes(query) || c.meta.toLowerCase().includes(query));
+    cmdList.innerHTML = '';
+    hits.forEach((cmd, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'cmd-item' + (idx === 0 ? ' selected' : '');
+      btn.innerHTML = `<span class="cmd-name">${cmd.name}</span><span class="cmd-meta">${cmd.meta}</span>`;
+      btn.addEventListener('click', () => { closeCmdModal(); cmd.run(); });
+      cmdList.appendChild(btn);
+    });
+  }
+
+  function openCmdModal() { cmdModal.classList.add('open'); cmdInput.value = ''; renderCmdList(''); cmdInput.focus(); }
+  function closeCmdModal() { cmdModal.classList.remove('open'); }
+
+  cmdOpenBtn.addEventListener('click', openCmdModal);
+  cmdModal.addEventListener('click', (e) => { if (e.target === cmdModal) closeCmdModal(); });
+  cmdInput.addEventListener('input', () => renderCmdList(cmdInput.value));
+  cmdInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeCmdModal();
+    if (e.key === 'Enter') { const first = cmdList.querySelector('.cmd-item'); if (first) first.click(); }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      if (cmdModal.classList.contains('open')) closeCmdModal();
+      else openCmdModal();
+    } else if (e.key === 'Escape' && cmdModal.classList.contains('open')) {
+      closeCmdModal();
+    }
+  });
+
+  // Initial calculation
+  recalculate();
+})();
+</script>
+</body>
+</html>

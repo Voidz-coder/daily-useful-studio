@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Subnet &amp; Packet Flow Lab — CIDR Calculator, 32-Bit Mask &amp; Routing Visualizer</title>
+<style>
+  :root {
+    --bg: #FAF3E9;
+    --bg-alt: #F3E9DA;
+    --surface: #FBF7F1;
+    --surface-2: #EFE5D5;
+    --ink: #1D1B18;
+    --ink-muted: #5C554B;
+    --border: #1D1B18;
+    --shadow: #1D1B18;
+    --accent-amber: #E5A03D;
+    --accent-sage: #4E9368;
+    --accent-sky: #4586B8;
+    --accent-coral: #D45849;
+    --accent-lavender: #8468B3;
+    --tint-amber: #FBEBD0;
+    --tint-sage: #DEF0E4;
+    --tint-sky: #DDEBF6;
+    --tint-coral: #F9DFDC;
+    --tint-lavender: #ECE5F6;
+    --font-sans: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+
+  [data-theme="dark"] {
+    --bg: #1A1816;
+    --bg-alt: #221F1C;
+    --surface: #27231F;
+    --surface-2: #312C27;
+    --ink: #F5EFE6;
+    --ink-muted: #B5AA9C;
+    --border: #4A433B;
+    --shadow: #0D0C0B;
+    --accent-amber: #F0B254;
+    --accent-sage: #6EC08B;
+    --accent-sky: #65A7DB;
+    --accent-coral: #EB7365;
+    --accent-lavender: #A78CD4;
+    --tint-amber: #3A2E1E;
+    --tint-sage: #1F3527;
+    --tint-sky: #1E2E3B;
+    --tint-coral: #3A2320;
+    --tint-lavender: #2D2538;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font-sans);
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app-shell {
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 16px 20px 36px;
+  }
+
+  /* Header */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-bottom: 14px;
+    margin-bottom: 14px;
+    border-bottom: 2px solid var(--border);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .brand-mark {
+    width: 40px;
+    height: 40px;
+    border-radius: 9px;
+    background: var(--accent-coral);
+    border: 2px solid var(--border);
+    box-shadow: 3px 3px 0 var(--shadow);
+    display: grid;
+    place-items: center;
+    color: #fff;
+    flex-shrink: 0;
+  }
+
+  .brand h1 {
+    font-size: 1.25rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+
+  .brand p {
+    font-size: 0.77rem;
+    color: var(--ink-muted);
+    font-family: var(--font-mono);
+  }
+
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 7px 11px;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 2px 2px 0 var(--shadow);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: transform 0.08s ease, box-shadow 0.08s ease;
+    white-space: nowrap;
+  }
+
+  .btn:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--shadow); }
+  .btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--shadow); }
+  .btn.primary { background: var(--accent-amber); color: #1D1B18; }
+
+  .kbd {
+    font-size: 0.67rem;
+    padding: 1px 5px;
+    border: 1px solid currentColor;
+    border-radius: 4px;
+    opacity: 0.75;
+  }
+
+  /* Presets Strip */
+  .preset-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+
+  .preset-label {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  .pill {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .pill:hover { background: var(--tint-amber); }
+  .pill.active { background: var(--ink); color: var(--bg); }
+
+  /* Card Base */
+  .card {
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 4px 4px 0 var(--shadow);
+    overflow: hidden;
+  }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 14px;
+    background: var(--bg-alt);
+    border-bottom: 1.5px solid var(--border);
+    flex-wrap: wrap;
+  }
+
+  .card-title {
+    font-size: 0.8rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .badge {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1.5px solid var(--border);
+    background: var(--tint-sky);
+  }
+
+  .badge.sage { background: var(--tint-sage); }
+  .badge.amber { background: var(--tint-amber); }
+  .badge.coral { background: var(--tint-coral); }
+
+  /* Top CIDR Input Bar */
+  .cidr-panel {
+    padding: 14px;
+    display: grid;
+    grid-template-columns: minmax(220px, 1fr) minmax(260px, 1.4fr) auto;
+    gap: 14px;
+    align-items: center;
+  }
+
+  @media (max-width: 860px) {
+    .cidr-panel { grid-template-columns: 1fr; }
+  }
+
+  .field-label {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    margin-bottom: 5px;
+  }
+
+  .ip-input {
+    width: 100%;
+    font-family: var(--font-mono);
+    font-size: 1.05rem;
+    font-weight: 800;
+    padding: 8px 12px;
+    border-radius: var(--radius-sm);
+    border: 2px solid var(--border);
+    background: var(--bg);
+    color: var(--ink);
+    outline: none;
+  }
+
+  .ip-input:focus { border-color: var(--accent-sky); }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent-amber);
+    cursor: pointer;
+    height: 6px;
+  }
+
+  /* 32-Bit Interactive Binary Grid */
+  .bits-section {
+    padding: 12px 14px 14px;
+    border-top: 1.5px solid var(--border);
+    background: var(--bg-alt);
+  }
+
+  .bits-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+  }
+
+  .octets-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  @media (max-width: 820px) {
+    .octets-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  .octet-box {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 7px 8px;
+  }
+
+  .octet-meta {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--ink-muted);
+    margin-bottom: 5px;
+  }
+
+  .octet-meta strong { color: var(--ink); }
+
+  .bit-row {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 3px;
+  }
+
+  .bit-btn {
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    font-weight: 800;
+    padding: 5px 0;
+    border-radius: 4px;
+    border: 1.5px solid var(--border);
+    cursor: pointer;
+    text-align: center;
+    color: var(--ink);
+    transition: transform 0.06s;
+  }
+
+  .bit-btn:hover { transform: translateY(-1px); }
+  .bit-btn.net { background: var(--tint-amber); }
+  .bit-btn.host { background: var(--tint-sage); }
+  .bit-btn.one { box-shadow: inset 0 -2px 0 var(--border); }
+
+  /* Telemetry KPI Grid */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin: 14px 0;
+  }
+
+  @media (max-width: 760px) {
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  .kpi-card {
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: var(--radius-sm);
+    box-shadow: 3px 3px 0 var(--shadow);
+    padding: 10px 12px;
+  }
+
+  .kpi-card.amber { background: var(--tint-amber); }
+  .kpi-card.sage { background: var(--tint-sage); }
+
+  .kpi-label {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  .kpi-val {
+    font-family: var(--font-mono);
+    font-size: 1.02rem;
+    font-weight: 800;
+    margin-top: 2px;
+    word-break: break-all;
+  }
+
+  .kpi-sub {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--ink-muted);
+    margin-top: 2px;
+  }
+
+  /* Bottom 2-Column Workspace */
+  .bottom-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+
+  @media (max-width: 980px) {
+    .bottom-grid { grid-template-columns: 1fr; }
+  }
+
+  /* Packet Routing Simulator */
+  .route-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border-bottom: 1.5px solid var(--border);
+    background: var(--bg);
+    flex-wrap: wrap;
+  }
+
+  .dst-input {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 6px 9px;
+    border-radius: 5px;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    width: 155px;
+  }
+
+  .mini-btn {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 5px 8px;
+    border-radius: 5px;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .mini-btn:hover { background: var(--tint-amber); }
+  .mini-btn.active { background: var(--ink); color: var(--bg); }
+
+  #packetCanvas {
+    width: 100%;
+    height: 235px;
+    display: block;
+    background: var(--bg);
+  }
+
+  .route-verdict {
+    padding: 10px 14px;
+    border-top: 1.5px solid var(--border);
+    background: var(--tint-sky);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    line-height: 1.45;
+  }
+
+  /* Subnet Splitter Table */
+  .split-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 14px;
+    border-bottom: 1.5px solid var(--border);
+    background: var(--bg);
+    flex-wrap: wrap;
+  }
+
+  .table-scroll {
+    max-height: 280px;
+    overflow: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--font-mono);
+    font-size: 0.73rem;
+  }
+
+  th {
+    position: sticky;
+    top: 0;
+    background: var(--bg-alt);
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1.5px solid var(--border);
+    font-weight: 800;
+  }
+
+  td {
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--surface-2);
+    white-space: nowrap;
+  }
+
+  tbody tr:hover { background: var(--tint-amber); }
+
+  /* Modal & Toast */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(16, 14, 12, 0.56);
+    display: none;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 10vh;
+    z-index: 100;
+  }
+
+  .modal-backdrop.open { display: flex; }
+
+  .modal-panel {
+    width: min(540px, 92vw);
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 6px 6px 0 var(--shadow);
+    overflow: hidden;
+  }
+
+  .modal-search {
+    width: 100%;
+    padding: 13px 16px;
+    border: none;
+    border-bottom: 1.5px solid var(--border);
+    background: var(--bg-alt);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 0.88rem;
+    outline: none;
+  }
+
+  .modal-list { max-height: 330px; overflow-y: auto; padding: 6px; }
+
+  .cmd-item {
+    width: 100%;
+    text-align: left;
+    padding: 9px 11px;
+    border: 1.5px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .cmd-item:hover, .cmd-item.selected {
+    background: var(--tint-amber);
+    border-color: var(--border);
+  }
+
+  .cmd-name { font-weight: 700; font-size: 0.83rem; }
+  .cmd-meta { font-family: var(--font-mono); font-size: 0.69rem; color: var(--ink-muted); }
+
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: var(--ink);
+    color: var(--bg);
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    font-weight: 700;
+    padding: 9px 14px;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid var(--border);
+    box-shadow: 3px 3px 0 var(--shadow);
+    opacity: 0;
+    transform: translateY(10px);
+    pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+    z-index: 200;
+  }
+
+  .toast.show { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="3" width="6" height="6" rx="1"></rect>
+          <rect x="16" y="3" width="6" height="6" rx="1"></rect>
+          <rect x="9" y="15" width="6" height="6" rx="1"></rect>
+          <path d="M5 9v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"></path>
+          <line x1="12" y1="14" x2="12" y2="15"></line>
+        </svg>
+      </div>
+      <div>
+        <h1>Subnet &amp; Packet Flow Lab</h1>
+        <p>Interactive IPv4 CIDR Calculator, Clickable 32-Bit Mask &amp; Live Packet Routing Visualizer</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn" id="cmdOpenBtn" type="button">Presets <span class="kbd">Ctrl+K</span></button>
+      <button class="btn" id="copySummaryBtn" type="button">Copy CIDR Specs</button>
+      <button class="btn primary" id="copySubnetsBtn" type="button">Copy Subnet Table</button>
+      <button class="btn" id="themeBtn" type="button">Dark Mode</button>
+    </div>
+  </header>
+
+  <nav class="preset-bar" aria-label="Network presets">
+    <span class="preset-label">Presets:</span>
+    <button class="pill active" data-preset="home" type="button">Home LAN (192.168.1.42/24)</button>
+    <button class="pill" data-preset="lab" type="button">Campus Lab (10.24.8.15/26)</button>
+    <button class="pill" data-preset="vpc" type="button">Cloud VPC (10.0.12.5/16)</button>
+    <button class="pill" data-preset="office" type="button">Small Office (172.16.4.20/28)</button>
+    <button class="pill" data-preset="p2p" type="button">Router Link (10.255.0.1/30)</button>
+  </nav>
+
+  <!-- CIDR Input + Interactive 32-Bit Binary Explorer -->
+  <section class="card">
+    <div class="card-head">
+      <span class="card-title">IPv4 Address &amp; Interactive 32-Bit Prefix Mask</span>
+      <span class="badge amber" id="scopeBadge">RFC 1918 Private · Class C</span>
+    </div>
+
+    <div class="cidr-panel">
+      <div>
+        <label class="field-label" for="cidrInput">IPv4 / CIDR Input</label>
+        <input type="text" class="ip-input" id="cidrInput" value="192.168.1.42/24" spellcheck="false">
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+          <span class="field-label" style="margin:0;">Prefix Length (CIDR)</span>
+          <strong style="font-family:var(--font-mono);font-size:0.86rem;" id="prefixLabel">/24 · 255.255.255.0</strong>
+        </div>
+        <input type="range" id="prefixSlider" min="8" max="30" step="1" value="24">
+        <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:0.65rem;color:var(--ink-muted);margin-top:3px;">
+          <span>/8 (16.7M hosts)</span><span>/16 (65k)</span><span>/24 (254)</span><span>/30 (2)</span>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:5px;">
+        <span class="badge amber" id="netBitsBadge">24 Network Bits</span>
+        <span class="badge sage" id="hostBitsBadge">8 Host Bits</span>
+      </div>
+    </div>
+
+    <div class="bits-section">
+      <div class="bits-header">
+        <span><strong>Click any bit (0/1)</strong> to toggle it and watch IP &amp; subnet math update live</span>
+        <span>
+          <span style="display:inline-block;width:10px;height:10px;background:var(--tint-amber);border:1.5px solid var(--border);border-radius:2px;vertical-align:-1px;"></span> Network
+          &nbsp;
+          <span style="display:inline-block;width:10px;height:10px;background:var(--tint-sage);border:1.5px solid var(--border);border-radius:2px;vertical-align:-1px;"></span> Host
+        </span>
+      </div>
+      <div class="octets-grid" id="octetsGrid"></div>
+    </div>
+  </section>
+
+  <!-- 4 Key Subnet Telemetry Cards -->
+  <section class="kpi-grid">
+    <div class="kpi-card amber">
+      <div class="kpi-label">Network / Broadcast</div>
+      <div class="kpi-val" id="kpiNet">192.168.1.0</div>
+      <div class="kpi-sub" id="kpiBcast">Bcast: 192.168.1.255</div>
+    </div>
+    <div class="kpi-card sage">
+      <div class="kpi-label">Usable Host Range</div>
+      <div class="kpi-val" id="kpiRangeStart">192.168.1.1</div>
+      <div class="kpi-sub" id="kpiRangeEnd">to 192.168.1.254</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Usable Hosts</div>
+      <div class="kpi-val" id="kpiHosts">254</div>
+      <div class="kpi-sub" id="kpiTotalAddrs">256 total addresses</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Subnet / Wildcard Mask</div>
+      <div class="kpi-val" id="kpiMask">255.255.255.0</div>
+      <div class="kpi-sub" id="kpiWildcard">Wildcard: 0.0.0.255</div>
+    </div>
+  </section>
+
+  <!-- Bottom 2 Columns: Live Packet Router + Subnet Splitter -->
+  <main class="bottom-grid">
+    <!-- Left: Live Packet Routing Simulator -->
+    <section class="card">
+      <div class="card-head">
+        <span class="card-title">Live Packet Routing Visualizer</span>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;">
+          <button class="mini-btn" id="pauseBtn" type="button">Pause</button>
+          <button class="mini-btn" id="replayBtn" type="button">Replay</button>
+          <button class="mini-btn" data-speed="0.5" type="button">0.5x</button>
+          <button class="mini-btn active" data-speed="1" type="button">1.0x</button>
+          <button class="mini-btn" data-speed="1.5" type="button">1.5x</button>
+        </div>
+      </div>
+
+      <div class="route-controls">
+        <span style="font-family:var(--font-mono);font-size:0.72rem;font-weight:700;">Dest IP:</span>
+        <input type="text" class="dst-input" id="dstInput" value="192.168.1.99" spellcheck="false">
+        <button class="mini-btn" id="testPeerBtn" type="button">Same LAN</button>
+        <button class="mini-btn" id="testExtBtn" type="button">External (8.8.8.8)</button>
+        <button class="mini-btn" id="testBcastBtn" type="button">Broadcast</button>
+      </div>
+
+      <canvas id="packetCanvas" width="660" height="235"></canvas>
+
+      <div class="route-verdict" id="routeVerdict">
+        <strong>DIRECT LAN DELIVERY:</strong> Source &amp; Destination share network 192.168.1.0/24 — packet goes straight across the local switch via ARP.
+      </div>
+    </section>
+
+    <!-- Right: Subnet Splitter -->
+    <section class="card">
+      <div class="card-head">
+        <span class="card-title">Equal Subnet Splitter</span>
+        <span class="badge sage" id="splitBadge">4 × /26 subnets</span>
+      </div>
+
+      <div class="split-bar">
+        <span style="font-family:var(--font-mono);font-size:0.72rem;font-weight:700;">Split into:</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="mini-btn" data-split="2" type="button">2</button>
+          <button class="mini-btn active" data-split="4" type="button">4</button>
+          <button class="mini-btn" data-split="8" type="button">8</button>
+          <button class="mini-btn" data-split="16" type="button">16</button>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr><th>#</th><th>Subnet CIDR</th><th>Usable Range</th><th>Hosts</th></tr>
+          </thead>
+          <tbody id="subnetBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Ctrl+K Command Palette -->
+<div class="modal-backdrop" id="cmdModal" role="dialog" aria-modal="true" aria-label="Quick Network Presets">
+  <div class="modal-panel">
+    <input type="text" class="modal-search" id="cmdInput" placeholder="Search CIDR presets, routing tests, or exports... (Esc to close)">
+    <div class="modal-list" id="cmdList"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // --- DOM References & Toast (Declared first) ---
+  const toastEl = document.getElementById('toast');
+  const cidrInput = document.getElementById('cidrInput');
+  const prefixSlider = document.getElementById('prefixSlider');
+  const prefixLabel = document.getElementById('prefixLabel');
+  const scopeBadge = document.getElementById('scopeBadge');
+  const netBitsBadge = document.getElementById('netBitsBadge');
+  const hostBitsBadge = document.getElementById('hostBitsBadge');
+  const octetsGrid = document.getElementById('octetsGrid');
+
+  const kpiNet = document.getElementById('kpiNet');
+  const kpiBcast = document.getElementById('kpiBcast');
+  const kpiRangeStart = document.getElementById('kpiRangeStart');
+  const kpiRangeEnd = document.getElementById('kpiRangeEnd');
+  const kpiHosts = document.getElementById('kpiHosts');
+  const kpiTotalAddrs = document.getElementById('kpiTotalAddrs');
+  const kpiMask = document.getElementById('kpiMask');
+  const kpiWildcard = document.getElementById('kpiWildcard');
+
+  const dstInput = document.getElementById('dstInput');
+  const testPeerBtn = document.getElementById('testPeerBtn');
+  const testExtBtn = document.getElementById('testExtBtn');
+  const testBcastBtn = document.getElementById('testBcastBtn');
+  const packetCanvas = document.getElementById('packetCanvas');
+  const pCtx = packetCanvas.getContext('2d');
+  const routeVerdict = document.getElementById('routeVerdict');
+
+  const pauseBtn = document.getElementById('pauseBtn');
+  const replayBtn = document.getElementById('replayBtn');
+  const splitBadge = document.getElementById('splitBadge');
+  const subnetBody = document.getElementById('subnetBody');
+
+  const copySummaryBtn = document.getElementById('copySummaryBtn');
+  const copySubnetsBtn = document.getElementById('copySubnetsBtn');
+  const themeBtn = document.getElementById('themeBtn');
+  const cmdOpenBtn = document.getElementById('cmdOpenBtn');
+  const cmdModal = document.getElementById('cmdModal');
+  const cmdInput = document.getElementById('cmdInput');
+  const cmdList = document.getElementById('cmdList');
+
+  let toastTimer = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  // --- IPv4 Math Helpers (Unsigned 32-bit) ---
+  function ipToInt(str) {
+    const parts = str.trim().split('.');
+    if (parts.length !== 4) return null;
+    let acc = 0;
+    for (let i = 0; i < 4; i++) {
+      if (!/^\d+$/.test(parts[i])) return null;
+      const n = Number(parts[i]);
+      if (n < 0 || n > 255) return null;
+      acc = ((acc << 8) | n) >>> 0;
+    }
+    return acc >>> 0;
+  }
+
+  function intToIp(n) {
+    return [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join('.');
+  }
+
+  function prefixToMask(p) {
+    return p === 0 ? 0 : ((0xFFFFFFFF << (32 - p)) >>> 0);
+  }
+
+  function classifyIp(n) {
+    const o1 = (n >>> 24) & 255;
+    const o2 = (n >>> 16) & 255;
+    let scope = 'Public Routable';
+    if (o1 === 10 || (o1 === 172 && o2 >= 16 && o2 <= 31) || (o1 === 192 && o2 === 168)) scope = 'RFC 1918 Private';
+    else if (o1 === 127) scope = 'Loopback';
+    else if (o1 === 169 && o2 === 254) scope = 'Link-Local (APIPA)';
+    let cls = o1 < 128 ? 'Class A' : o1 < 192 ? 'Class B' : o1 < 224 ? 'Class C' : 'Class D/E';
+    return `${scope} · ${cls}`;
+  }
+
+  // --- App State ---
+  const state = {
+    ipInt: ipToInt('192.168.1.42'),
+    prefix: 24,
+    dstInt: ipToInt('192.168.1.99'),
+    splitCount: 4,
+    paused: false,
+    speed: 1.0,
+    progress: 0,
+    subnets: []
+  };
+
+  const PRESETS = {
+    home:   { name: 'Home LAN (192.168.1.42/24)', ip: '192.168.1.42', prefix: 24, dst: '192.168.1.99' },
+    lab:    { name: 'Campus Lab (10.24.8.15/26)', ip: '10.24.8.15', prefix: 26, dst: '10.24.8.50' },
+    vpc:    { name: 'Cloud VPC (10.0.12.5/16)', ip: '10.0.12.5', prefix: 16, dst: '8.8.8.8' },
+    office: { name: 'Small Office (172.16.4.20/28)', ip: '172.16.4.20', prefix: 28, dst: '172.16.4.25' },
+    p2p:    { name: 'Router Link (10.255.0.1/30)', ip: '10.255.0.1', prefix: 30, dst: '10.255.0.2' }
+  };
+
+  function computeNetwork() {
+    const mask = prefixToMask(state.prefix);
+    const wildcard = (~mask) >>> 0;
+    const network = (state.ipInt & mask) >>> 0;
+    const broadcast = (network | wildcard) >>> 0;
+    const totalAddrs = Math.pow(2, 32 - state.prefix);
+    const usableHosts = Math.max(0, totalAddrs - 2);
+    const firstHost = (network + 1) >>> 0;
+    const lastHost = (broadcast - 1) >>> 0;
+
+    const dstNet = (state.dstInt & mask) >>> 0;
+    const isBroadcast = state.dstInt === broadcast;
+    const isSameLan = dstNet === network;
+
+    return {
+      mask, wildcard, network, broadcast,
+      totalAddrs, usableHosts, firstHost, lastHost,
+      isBroadcast, isSameLan
+    };
+  }
+
+  // --- Render 32-Bit Clickable Grid & Telemetry ---
+  function syncAll(skipInputSync = false) {
+    const info = computeNetwork();
+    if (!skipInputSync) cidrInput.value = `${intToIp(state.ipInt)}/${state.prefix}`;
+    prefixSlider.value = String(state.prefix);
+    prefixLabel.textContent = `/${state.prefix} · ${intToIp(info.mask)}`;
+    scopeBadge.textContent = classifyIp(state.ipInt);
+    netBitsBadge.textContent = `${state.prefix} Network Bits`;
+    hostBitsBadge.textContent = `${32 - state.prefix} Host Bits`;
+
+    kpiNet.textContent = intToIp(info.network);
+    kpiBcast.textContent = `Bcast: ${intToIp(info.broadcast)}`;
+    kpiRangeStart.textContent = intToIp(info.firstHost);
+    kpiRangeEnd.textContent = `to ${intToIp(info.lastHost)}`;
+    kpiHosts.textContent = info.usableHosts.toLocaleString();
+    kpiTotalAddrs.textContent = `${info.totalAddrs.toLocaleString()} total addresses`;
+    kpiMask.textContent = intToIp(info.mask);
+    kpiWildcard.textContent = `Wildcard: ${intToIp(info.wildcard)}`;
+
+    // Build 4 Octet Boxes
+    octetsGrid.innerHTML = '';
+    for (let o = 0; o < 4; o++) {
+      const octVal = (state.ipInt >>> (24 - o * 8)) & 255;
+      const box = document.createElement('div');
+      box.className = 'octet-box';
+      box.innerHTML = `<div class="octet-meta"><span>Octet ${o + 1}</span><strong>${octVal}</strong></div>`;
+      const row = document.createElement('div');
+      row.className = 'bit-row';
+      for (let b = 0; b < 8; b++) {
+        const bitIdx = o * 8 + b;
+        const shift = 31 - bitIdx;
+        const isOne = ((state.ipInt >>> shift) & 1) === 1;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `bit-btn ${bitIdx < state.prefix ? 'net' : 'host'}${isOne ? ' one' : ''}`;
+        btn.textContent = isOne ? '1' : '0';
+        btn.title = `Bit ${bitIdx + 1} (${bitIdx < state.prefix ? 'Network' : 'Host'}) — click to flip`;
+        btn.addEventListener('click', () => {
+          state.ipInt = (state.ipInt ^ (1 << shift)) >>> 0;
+          syncAll();
+        });
+        row.appendChild(btn);
+      }
+      box.appendChild(row);
+      octetsGrid.appendChild(box);
+    }
+
+    // Routing Verdict
+    if (info.isBroadcast) {
+      routeVerdict.innerHTML = `<strong>LAN BROADCAST (${intToIp(info.broadcast)}):</strong> Switch floods frame to every host inside <strong>${intToIp(info.network)}/${state.prefix}</strong>; router blocks broadcast from leaving LAN.`;
+    } else if (info.isSameLan) {
+      routeVerdict.innerHTML = `<strong>DIRECT LAN DELIVERY:</strong> <code>${intToIp(state.ipInt)} &amp; Mask == ${intToIp(state.dstInt)} &amp; Mask</code> (${intToIp(info.network)}). Packet hops straight across the local switch via ARP.`;
+    } else {
+      routeVerdict.innerHTML = `<strong>GATEWAY ROUTED (WAN):</strong> Dest network differs from <strong>${intToIp(info.network)}/${state.prefix}</strong>. Host sends frame to Default Gateway (<code>${intToIp(info.firstHost)}</code>) to route externally.`;
+    }
+
+    // Equal Subnet Splitter
+    const addBits = Math.log2(state.splitCount);
+    const childPrefix = state.prefix + addBits;
+    state.subnets = [];
+    if (childPrefix > 30) {
+      splitBadge.textContent = `Cannot split /${state.prefix} into ${state.splitCount}`;
+      subnetBody.innerHTML = `<tr><td colspan="4" style="padding:14px;color:var(--ink-muted);">Prefix /${childPrefix} exceeds /30 usable host limit. Pick a smaller split or wider prefix.</td></tr>`;
+    } else {
+      const childSize = Math.pow(2, 32 - childPrefix);
+      const childHosts = Math.max(0, childSize - 2);
+      splitBadge.textContent = `${state.splitCount} × /${childPrefix} subnets`;
+      for (let i = 0; i < state.splitCount; i++) {
+        const net = (info.network + i * childSize) >>> 0;
+        const bcast = (net + childSize - 1) >>> 0;
+        state.subnets.push({
+          idx: i + 1,
+          cidr: `${intToIp(net)}/${childPrefix}`,
+          range: `${intToIp((net + 1) >>> 0)} – ${intToIp((bcast - 1) >>> 0)}`,
+          hosts: childHosts
+        });
+      }
+      subnetBody.innerHTML = state.subnets.map(s => `
+        <tr>
+          <td>#${s.idx}</td>
+          <td><strong>${s.cidr}</strong></td>
+          <td>${s.range}</td>
+          <td>${s.hosts.toLocaleString()}</td>
+        </tr>
+      `).join('');
+    }
+  }
+
+  // --- Live 2D Packet Routing Canvas ---
+  function drawPacketScene() {
+    const info = computeNetwork();
+    const W = packetCanvas.width;
+    const H = packetCanvas.height;
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+
+    pCtx.clearRect(0, 0, W, H);
+    const ink = isDark ? '#F5EFE6' : '#1D1B18';
+    const muted = isDark ? '#B5AA9C' : '#5C554B';
+    const cardBg = isDark ? '#27231F' : '#FBF7F1';
+
+    // Node coordinates
+    const nSrc = { x: 85, y: 120, label: 'Source Host', sub: intToIp(state.ipInt), fill: isDark ? '#3A2E1E' : '#FBEBD0' };
+    const nSw  = { x: 265, y: 120, label: 'LAN Switch', sub: `/${state.prefix} LAN`, fill: isDark ? '#1E2E3B' : '#DDEBF6' };
+    const nPeer= { x: 455, y: 55,  label: info.isBroadcast ? 'All LAN Hosts' : 'LAN Peer', sub: info.isSameLan ? intToIp(state.dstInt) : intToIp((info.network + 2) >>> 0), fill: isDark ? '#1F3527' : '#DEF0E4' };
+    const nGw  = { x: 455, y: 185, label: 'Gateway Router', sub: intToIp(info.firstHost), fill: isDark ? '#3A2320' : '#F9DFDC' };
+    const nWan = { x: 600, y: 185, label: 'Remote WAN', sub: !info.isSameLan ? intToIp(state.dstInt) : '8.8.8.8', fill: isDark ? '#2D2538' : '#ECE5F6' };
+
+    // Draw LAN Subnet Boundary Box
+    pCtx.save();
+    pCtx.setLineDash([6, 4]);
+    pCtx.strokeStyle = isDark ? '#6EC08B' : '#4E9368';
+    pCtx.lineWidth = 1.6;
+    pCtx.fillStyle = isDark ? 'rgba(110,192,139,0.06)' : 'rgba(78,147,104,0.07)';
+    pCtx.beginPath();
+    pCtx.roundRect(18, 16, 496, 204, 10);
+    pCtx.fill();
+    pCtx.stroke();
+    pCtx.setLineDash([]);
+    pCtx.font = 'bold 10px monospace';
+    pCtx.fillStyle = isDark ? '#6EC08B' : '#3A7850';
+    pCtx.fillText(`LOCAL SUBNET ${intToIp(info.network)}/${state.prefix}`, 28, 32);
+    pCtx.restore();
+
+    // Wire links
+    function drawWire(a, b, active) {
+      pCtx.save();
+      pCtx.strokeStyle = active ? (isDark ? '#F0B254' : '#E5A03D') : (isDark ? '#4A433B' : '#C7BBA8');
+      pCtx.lineWidth = active ? 3.5 : 2;
+      pCtx.beginPath();
+      pCtx.moveTo(a.x, a.y);
+      pCtx.lineTo(b.x, b.y);
+      pCtx.stroke();
+      pCtx.restore();
+    }
+
+    drawWire(nSrc, nSw, true);
+    drawWire(nSw, nPeer, info.isSameLan);
+    drawWire(nSw, nGw, !info.isSameLan);
+    drawWire(nGw, nWan, !info.isSameLan);
+
+    // Draw Nodes
+    [nSrc, nSw, nPeer, nGw, nWan].forEach(n => {
+      pCtx.save();
+      pCtx.fillStyle = n.fill;
+      pCtx.strokeStyle = ink;
+      pCtx.lineWidth = 2;
+      pCtx.beginPath();
+      pCtx.roundRect(n.x - 54, n.y - 24, 108, 48, 7);
+      pCtx.fill();
+      pCtx.stroke();
+
+      pCtx.fillStyle = ink;
+      pCtx.font = 'bold 11px sans-serif';
+      pCtx.textAlign = 'center';
+      pCtx.fillText(n.label, n.x, n.y - 5);
+      pCtx.fillStyle = muted;
+      pCtx.font = 'bold 10px monospace';
+      pCtx.fillText(n.sub, n.x, n.y + 12);
+      pCtx.restore();
+    });
+
+    // Animate Data Packet along Active Path
+    const path = info.isSameLan ? [nSrc, nSw, nPeer] : [nSrc, nSw, nGw, nWan];
+    const segs = path.length - 1;
+    const totalT = state.progress * segs;
+    const segIdx = Math.min(segs - 1, Math.floor(totalT));
+    const localT = totalT - segIdx;
+    const pA = path[segIdx], pB = path[segIdx + 1];
+    const px = pA.x + (pB.x - pA.x) * localT;
+    const py = pA.y + (pB.y - pA.y) * localT;
+
+    pCtx.save();
+    pCtx.fillStyle = info.isSameLan ? '#4E9368' : '#D45849';
+    pCtx.strokeStyle = ink;
+    pCtx.lineWidth = 2;
+    pCtx.beginPath();
+    pCtx.roundRect(px - 17, py - 10, 34, 20, 4);
+    pCtx.fill();
+    pCtx.stroke();
+    pCtx.fillStyle = '#fff';
+    pCtx.font = 'bold 9px monospace';
+    pCtx.textAlign = 'center';
+    pCtx.textBaseline = 'middle';
+    pCtx.fillText(info.isBroadcast ? 'BCAST' : 'PKT', px, py);
+    pCtx.restore();
+  }
+
+  // --- Event Wiring ---
+  cidrInput.addEventListener('input', () => {
+    const val = cidrInput.value.trim();
+    const parts = val.split('/');
+    const parsedIp = ipToInt(parts[0] || '');
+    if (parsedIp !== null) {
+      state.ipInt = parsedIp;
+      if (parts[1] !== undefined && /^\d+$/.test(parts[1])) {
+        const p = Number(parts[1]);
+        if (p >= 8 && p <= 30) state.prefix = p;
+      }
+      syncAll(true);
+    }
+  });
+
+  prefixSlider.addEventListener('input', () => {
+    state.prefix = Number(prefixSlider.value);
+    syncAll();
+  });
+
+  dstInput.addEventListener('input', () => {
+    const parsed = ipToInt(dstInput.value);
+    if (parsed !== null) { state.dstInt = parsed; syncAll(); }
+  });
+
+  testPeerBtn.addEventListener('click', () => {
+    const info = computeNetwork();
+    const peer = (info.network + Math.min(info.usableHosts, 5)) >>> 0;
+    state.dstInt = peer === state.ipInt ? ((info.network + 1) >>> 0) : peer;
+    dstInput.value = intToIp(state.dstInt);
+    state.progress = 0;
+    syncAll();
+    showToast('Testing same-subnet LAN peer');
+  });
+
+  testExtBtn.addEventListener('click', () => {
+    state.dstInt = ipToInt('8.8.8.8');
+    dstInput.value = '8.8.8.8';
+    state.progress = 0;
+    syncAll();
+    showToast('Testing external WAN route (8.8.8.8)');
+  });
+
+  testBcastBtn.addEventListener('click', () => {
+    const info = computeNetwork();
+    state.dstInt = info.broadcast;
+    dstInput.value = intToIp(info.broadcast);
+    state.progress = 0;
+    syncAll();
+    showToast('Testing subnet broadcast');
+  });
+
+  document.querySelectorAll('[data-split]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.splitCount = Number(btn.dataset.split);
+      document.querySelectorAll('[data-split]').forEach(b => b.classList.toggle('active', b === btn));
+      syncAll();
+    });
+  });
+
+  function loadPreset(key) {
+    const p = PRESETS[key];
+    if (!p) return;
+    state.ipInt = ipToInt(p.ip);
+    state.prefix = p.prefix;
+    state.dstInt = ipToInt(p.dst);
+    dstInput.value = p.dst;
+    state.progress = 0;
+    document.querySelectorAll('[data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === key));
+    syncAll();
+    showToast(`Loaded: ${p.name}`);
+  }
+
+  document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => loadPreset(b.dataset.preset)));
+
+  // Playback Controls
+  pauseBtn.addEventListener('click', () => {
+    state.paused = !state.paused;
+    pauseBtn.textContent = state.paused ? 'Resume' : 'Pause';
+    pauseBtn.classList.toggle('active', state.paused);
+  });
+
+  replayBtn.addEventListener('click', () => { state.progress = 0; });
+
+  document.querySelectorAll('[data-speed]').forEach(b => {
+    b.addEventListener('click', () => {
+      state.speed = Number(b.dataset.speed);
+      document.querySelectorAll('[data-speed]').forEach(x => x.classList.toggle('active', x === b));
+    });
+  });
+
+  // Copy Actions
+  function copyText(txt, msg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(() => showToast(msg)).catch(() => showToast('Copy unavailable'));
+    } else showToast('Clipboard unavailable');
+  }
+
+  copySummaryBtn.addEventListener('click', () => {
+    const info = computeNetwork();
+    const out = [
+      `CIDR: ${intToIp(state.ipInt)}/${state.prefix} (${classifyIp(state.ipInt)})`,
+      `Network: ${intToIp(info.network)} | Broadcast: ${intToIp(info.broadcast)}`,
+      `Usable Range: ${intToIp(info.firstHost)} – ${intToIp(info.lastHost)} (${info.usableHosts.toLocaleString()} hosts)`,
+      `Subnet Mask: ${intToIp(info.mask)} | Wildcard: ${intToIp(info.wildcard)}`
+    ].join('\n');
+    copyText(out, 'Copied CIDR summary!');
+  });
+
+  copySubnetsBtn.addEventListener('click', () => {
+    if (!state.subnets.length) { showToast('No valid subnets to copy'); return; }
+    const md = ['| # | Subnet CIDR | Usable Range | Hosts |', '| --- | --- | --- | --- |',
+      ...state.subnets.map(s => `| ${s.idx} | ${s.cidr} | ${s.range} | ${s.hosts} |`)
+    ].join('\n');
+    copyText(md, 'Copied Markdown subnet table!');
+  });
+
+  // Theme Toggle
+  function applyTheme(dark) {
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    themeBtn.textContent = dark ? 'Light Mode' : 'Dark Mode';
+    try { localStorage.setItem('subnet-lab-theme', dark ? 'dark' : 'light'); } catch (_) {}
+    drawPacketScene();
+  }
+  themeBtn.addEventListener('click', () => applyTheme(document.documentElement.getAttribute('data-theme') !== 'dark'));
+  try {
+    if (localStorage.getItem('subnet-lab-theme') === 'dark') applyTheme(true);
+  } catch (_) {}
+
+  // Ctrl+K Palette
+  const COMMANDS = [
+    ...Object.entries(PRESETS).map(([k, p]) => ({ name: p.name, meta: `Load preset & test route`, run: () => loadPreset(k) })),
+    { name: 'Test Same-Subnet LAN Delivery', meta: 'Packet hops directly via switch', run: () => testPeerBtn.click() },
+    { name: 'Test External WAN Routing (8.8.8.8)', meta: 'Packet routes via default gateway', run: () => testExtBtn.click() },
+    { name: 'Test Subnet Broadcast Flood', meta: 'Send frame to broadcast address', run: () => testBcastBtn.click() },
+    { name: 'Copy CIDR Specifications', meta: 'Copy network, mask & usable range', run: () => copySummaryBtn.click() },
+    { name: 'Copy Split Subnet Table (Markdown)', meta: 'Paste-ready subnet table', run: () => copySubnetsBtn.click() },
+    { name: 'Toggle Dark / Light Mode', meta: 'Warm Paper / Espresso Dark', run: () => themeBtn.click() }
+  ];
+
+  function renderCmdList(q) {
+    const query = q.trim().toLowerCase();
+    const hits = COMMANDS.filter(c => c.name.toLowerCase().includes(query) || c.meta.toLowerCase().includes(query));
+    cmdList.innerHTML = '';
+    hits.forEach((cmd, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'cmd-item' + (idx === 0 ? ' selected' : '');
+      btn.innerHTML = `<span class="cmd-name">${cmd.name}</span><span class="cmd-meta">${cmd.meta}</span>`;
+      btn.addEventListener('click', () => { closeCmdModal(); cmd.run(); });
+      cmdList.appendChild(btn);
+    });
+  }
+
+  function openCmdModal() { cmdModal.classList.add('open'); cmdInput.value = ''; renderCmdList(''); cmdInput.focus(); }
+  function closeCmdModal() { cmdModal.classList.remove('open'); }
+
+  cmdOpenBtn.addEventListener('click', openCmdModal);
+  cmdModal.addEventListener('click', (e) => { if (e.target === cmdModal) closeCmdModal(); });
+  cmdInput.addEventListener('input', () => renderCmdList(cmdInput.value));
+  cmdInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeCmdModal();
+    if (e.key === 'Enter') { const first = cmdList.querySelector('.cmd-item'); if (first) first.click(); }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      if (cmdModal.classList.contains('open')) closeCmdModal();
+      else openCmdModal();
+    } else if (e.key === 'Escape' && cmdModal.classList.contains('open')) {
+      closeCmdModal();
+    }
+  });
+
+  // Boot & lightweight 30fps packet animation loop
+  syncAll();
+  drawPacketScene();
+
+  let lastTs = performance.now();
+  function tick(ts) {
+    const dt = (ts - lastTs) / 1000;
+    if (dt >= 0.032) {
+      lastTs = ts;
+      if (!state.paused) {
+        state.progress = (state.progress + Math.min(0.05, dt) * 0.36 * state.speed) % 1;
+      }
+      drawPacketScene();
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SunPath &amp; Rooftop Solar Planner — Shadow Compass, Panel Tilt &amp; Yield Lab</title>
+<style>
+  :root {
+    --bg: #FAF3E9;
+    --surface: #FFFDF9;
+    --surface-2: #F4EAD8;
+    --ink: #1A1816;
+    --muted: #5C544B;
+    --border: #1A1816;
+    --shadow: 4px 4px 0 #1A1816;
+    --shadow-sm: 2px 2px 0 #1A1816;
+    --accent: #F59E0B;
+    --accent-2: #0EA5E9;
+    --ok-bg: #D6F0DF;
+    --ok-ink: #115E34;
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  [data-theme="dark"] {
+    --bg: #1A1816;
+    --surface: #24211E;
+    --surface-2: #2F2B27;
+    --ink: #FAF3E9;
+    --muted: #B8AEA2;
+    --border: #FAF3E9;
+    --shadow: 4px 4px 0 #0B0A09;
+    --shadow-sm: 2px 2px 0 #0B0A09;
+    --accent: #FBBF24;
+    --accent-2: #38BDF8;
+    --ok-bg: #173A26;
+    --ok-ink: #8EE4AF;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font-sans);
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    line-height: 1.45;
+    padding: 16px 20px 32px;
+    transition: background 0.18s ease, color 0.18s ease;
+  }
+
+  .app-shell {
+    max-width: 1340px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--border);
+  }
+
+  .brand { display: flex; align-items: center; gap: 12px; }
+
+  .brand-mark {
+    width: 40px; height: 40px;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    background: var(--accent);
+    box-shadow: var(--shadow-sm);
+    display: grid; place-items: center;
+    flex-shrink: 0;
+  }
+
+  .brand h1 { font-size: 1.32rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+  .brand p { font-family: var(--font-mono); font-size: 0.74rem; color: var(--muted); margin-top: 2px; }
+
+  .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+  button {
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--ink);
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 12px;
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.15s ease;
+  }
+
+  button:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--border); }
+  button:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--border); }
+  button.primary { background: var(--accent); color: #1A1816; }
+  button.sm { padding: 4px 9px; font-size: 0.71rem; }
+
+  .kbd {
+    font-family: var(--font-mono);
+    font-size: 0.67rem;
+    padding: 1px 5px;
+    border: 1.5px solid var(--border);
+    border-radius: 4px;
+    background: var(--surface-2);
+  }
+
+  /* Quick City & Season Strip */
+  .toolbar-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  .chip {
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    box-shadow: none;
+  }
+
+  .chip.active { background: var(--ink); color: var(--bg); }
+
+  /* KPI Strip */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+
+  @media (max-width: 860px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 480px) { .kpi-grid { grid-template-columns: 1fr; } }
+
+  .kpi-card {
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 11px;
+    box-shadow: var(--shadow-sm);
+    padding: 11px 14px;
+  }
+
+  .kpi-card.highlight { background: var(--ok-bg); color: var(--ok-ink); }
+  .kpi-label { font-family: var(--font-mono); font-size: 0.69rem; font-weight: 800; text-transform: uppercase; opacity: 0.8; }
+  .kpi-val { font-family: var(--font-mono); font-size: 1.35rem; font-weight: 900; margin-top: 3px; letter-spacing: -0.02em; }
+  .kpi-sub { font-family: var(--font-mono); font-size: 0.7rem; opacity: 0.8; margin-top: 2px; }
+
+  /* Main Split */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 14px;
+    align-items: start;
+  }
+
+  @media (max-width: 980px) { .main-grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .card-title {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .canvas-frame {
+    width: 100%;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--bg);
+    position: relative;
+  }
+
+  canvas { display: block; width: 100%; height: auto; }
+
+  /* Controls */
+  .controls-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  @media (max-width: 600px) { .controls-grid { grid-template-columns: 1fr; } }
+
+  .ctrl-box {
+    background: var(--bg);
+    border: 2px solid var(--border);
+    border-radius: 9px;
+    padding: 9px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .ctrl-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 800;
+  }
+
+  .ctrl-val { color: var(--muted); }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 9px;
+    border-radius: 999px;
+    border: 2px solid var(--border);
+    background: var(--surface-2);
+    outline: none;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 17px; height: 17px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid var(--border);
+    cursor: pointer;
+  }
+
+  .seg-group {
+    display: inline-flex;
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .seg-btn {
+    border: none; border-radius: 0; box-shadow: none;
+    padding: 4px 9px; font-size: 0.7rem; background: var(--surface);
+  }
+
+  .seg-btn:hover { transform: none; box-shadow: none; }
+  .seg-btn + .seg-btn { border-left: 2px solid var(--border); }
+  .seg-btn.active { background: var(--ink); color: var(--bg); }
+
+  .time-scrubber {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--bg);
+    border: 2px solid var(--border);
+    border-radius: 9px;
+    padding: 8px 12px;
+  }
+
+  .time-readout {
+    font-family: var(--font-mono);
+    font-size: 0.84rem;
+    font-weight: 900;
+    min-width: 68px;
+    text-align: right;
+  }
+
+  .meta-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+
+  /* Modal Ctrl+K */
+  .modal-backdrop {
+    position: fixed; inset: 0;
+    background: rgba(26, 24, 22, 0.55);
+    display: none; align-items: flex-start; justify-content: center;
+    padding-top: 10vh; z-index: 90;
+  }
+
+  .modal-backdrop.open { display: flex; }
+
+  .modal {
+    width: min(520px, 92vw);
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 6px 6px 0 var(--border);
+    overflow: hidden;
+  }
+
+  .modal-input {
+    width: 100%; padding: 13px 16px; border: none;
+    border-bottom: 2px solid var(--border);
+    background: var(--bg); color: var(--ink);
+    font-family: var(--font-mono); font-size: 0.88rem; font-weight: 700; outline: none;
+  }
+
+  .modal-list { max-height: 320px; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 5px; }
+
+  .modal-item {
+    width: 100%; justify-content: space-between; padding: 9px 12px;
+    box-shadow: none; border: 1.5px solid transparent;
+  }
+
+  .modal-item:hover { background: var(--surface-2); border-color: var(--border); transform: none; box-shadow: none; }
+
+  .toast {
+    position: fixed; bottom: 20px; right: 20px;
+    background: var(--ink); color: var(--bg);
+    font-family: var(--font-mono); font-size: 0.78rem; font-weight: 700;
+    padding: 10px 14px; border-radius: 8px; border: 2px solid var(--border);
+    box-shadow: var(--shadow-sm); opacity: 0; transform: translateY(10px);
+    pointer-events: none; transition: opacity 0.16s ease, transform 0.16s ease; z-index: 120;
+  }
+
+  .toast.show { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header>
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1A1816" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12"></path>
+        </svg>
+      </div>
+      <div>
+        <h1>SunPath &amp; Rooftop Solar Planner</h1>
+        <p>Live Solar Compass · Real-Length Shadow Casting · Panel Tilt Incidence &amp; Annual kWh Yield</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button id="openPaletteBtn" type="button">Cities &amp; Presets <span class="kbd">Ctrl+K</span></button>
+      <button id="copyReportBtn" type="button">Copy Report</button>
+      <button id="exportPngBtn" class="primary" type="button">Export Blueprint PNG</button>
+      <button id="themeBtn" type="button">Dark Mode</button>
+    </div>
+  </header>
+
+  <div class="toolbar-strip">
+    <div class="chip-row" id="cityChips"></div>
+    <div class="seg-group" id="seasonGroup" role="group" aria-label="Season presets">
+      <button type="button" class="seg-btn" data-doy="80">Mar Equinox</button>
+      <button type="button" class="seg-btn" data-doy="172">Jun Solstice</button>
+      <button type="button" class="seg-btn" data-doy="266">Sep Equinox</button>
+      <button type="button" class="seg-btn active" data-doy="352">Dec Solstice</button>
+    </div>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Solar Altitude / Azimuth</div>
+      <div class="kpi-val" id="kpiSunPos">48.2° · 162° S</div>
+      <div class="kpi-sub" id="kpiDaylight">Daylight: 11h 12m</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Shadow Length (per 3m Wall)</div>
+      <div class="kpi-val" id="kpiShadow">2.68 m</div>
+      <div class="kpi-sub" id="kpiShadowDir">Cast toward 342° NNW</div>
+    </div>
+    <div class="kpi-card highlight">
+      <div class="kpi-label">Panel Beam Capture</div>
+      <div class="kpi-val" id="kpiCapture">94.8%</div>
+      <div class="kpi-sub" id="kpiOptTilt">Optimal annual tilt: 17° S</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Est. Annual Yield &amp; Savings</div>
+      <div class="kpi-val" id="kpiYield">7,420 kWh</div>
+      <div class="kpi-sub" id="kpiSavings">₹59,360 / yr (5.0 kW)</div>
+    </div>
+  </div>
+
+  <div class="main-grid">
+    <!-- Left: Interactive Top-Down Sun Compass & Live Shadow Stage -->
+    <section class="card">
+      <div class="card-head">
+        <span class="card-title">Top-Down Sun-Path Compass &amp; Live Shadow Cast</span>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button type="button" class="sm" id="playBtn">▶ Play Day</button>
+          <button type="button" class="sm" id="noonBtn">Solar Noon</button>
+          <button type="button" class="sm" id="optTiltBtn">Set Optimal Tilt</button>
+        </div>
+      </div>
+
+      <div class="canvas-frame">
+        <canvas id="compassCanvas" width="720" height="420"></canvas>
+      </div>
+
+      <div class="time-scrubber">
+        <span style="font-family:var(--font-mono);font-size:0.72rem;font-weight:800;">SOLAR TIME</span>
+        <input type="range" id="hourSlider" min="5" max="19" step="0.1" value="11.5" aria-label="Solar time of day">
+        <span class="time-readout" id="hourReadout">11:30</span>
+      </div>
+
+      <div class="meta-footer">
+        <span id="sunriseSunsetNote">Sunrise 06:24 · Solar Noon 12:00 · Sunset 17:36</span>
+        <span id="instantKwNote">Instant Output: 3.92 kW</span>
+      </div>
+    </section>
+
+    <!-- Right: Side-Elevation Incidence + Monthly Bar Chart + Sliders -->
+    <section class="card">
+      <div class="card-head">
+        <span class="card-title">Side-Elevation Panel Incidence &amp; Monthly Yield</span>
+        <div class="seg-group" id="currencyGroup" role="group" aria-label="Currency toggle">
+          <button type="button" class="seg-btn active" data-curr="INR">₹ / kWh</button>
+          <button type="button" class="seg-btn" data-curr="USD">$ / kWh</button>
+        </div>
+      </div>
+
+      <div class="canvas-frame">
+        <canvas id="elevCanvas" width="560" height="205"></canvas>
+      </div>
+
+      <div class="canvas-frame">
+        <canvas id="monthlyCanvas" width="560" height="165"></canvas>
+      </div>
+
+      <div class="controls-grid">
+        <div class="ctrl-box">
+          <div class="ctrl-head"><span>Latitude</span><span class="ctrl-val" id="latVal">16.5° N</span></div>
+          <input type="range" id="latSlider" min="-55" max="65" step="0.5" value="16.5">
+        </div>
+        <div class="ctrl-box">
+          <div class="ctrl-head"><span>Day of Year</span><span class="ctrl-val" id="doyVal">Dec 18</span></div>
+          <input type="range" id="doySlider" min="1" max="365" step="1" value="352">
+        </div>
+        <div class="ctrl-box">
+          <div class="ctrl-head"><span>Panel Tilt (β)</span><span class="ctrl-val" id="tiltVal">18°</span></div>
+          <input type="range" id="tiltSlider" min="0" max="60" step="1" value="18">
+        </div>
+        <div class="ctrl-box">
+          <div class="ctrl-head"><span>Panel Facing (γ)</span><span class="ctrl-val" id="azVal">180° S</span></div>
+          <input type="range" id="azSlider" min="0" max="355" step="5" value="180">
+        </div>
+        <div class="ctrl-box">
+          <div class="ctrl-head"><span>System Size</span><span class="ctrl-val" id="kwVal">5.0 kW</span></div>
+          <input type="range" id="kwSlider" min="1" max="15" step="0.5" value="5">
+        </div>
+        <div class="ctrl-box">
+          <div class="ctrl-head"><span>Tariff Rate</span><span class="ctrl-val" id="rateVal">₹8.0 / kWh</span></div>
+          <input type="range" id="rateSlider" min="2" max="25" step="0.5" value="8">
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- Ctrl+K Modal -->
+<div class="modal-backdrop" id="paletteModal" role="dialog" aria-modal="true" aria-label="Cities and presets">
+  <div class="modal">
+    <input type="text" class="modal-input" id="paletteSearch" placeholder="Search city or solar scenario (Vijayawada, Bengaluru, London, Optimal)..." autocomplete="off">
+    <div class="modal-list" id="paletteList"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // DOM refs declared upfront
+  const compassCanvas = document.getElementById('compassCanvas');
+  const elevCanvas = document.getElementById('elevCanvas');
+  const monthlyCanvas = document.getElementById('monthlyCanvas');
+  const compassCtx = compassCanvas.getContext('2d');
+  const elevCtx = elevCanvas.getContext('2d');
+  const monthlyCtx = monthlyCanvas.getContext('2d');
+
+  const cityChips = document.getElementById('cityChips');
+  const hourSlider = document.getElementById('hourSlider');
+  const hourReadout = document.getElementById('hourReadout');
+  const latSlider = document.getElementById('latSlider');
+  const doySlider = document.getElementById('doySlider');
+  const tiltSlider = document.getElementById('tiltSlider');
+  const azSlider = document.getElementById('azSlider');
+  const kwSlider = document.getElementById('kwSlider');
+  const rateSlider = document.getElementById('rateSlider');
+
+  const latVal = document.getElementById('latVal');
+  const doyVal = document.getElementById('doyVal');
+  const tiltVal = document.getElementById('tiltVal');
+  const azVal = document.getElementById('azVal');
+  const kwVal = document.getElementById('kwVal');
+  const rateVal = document.getElementById('rateVal');
+
+  const kpiSunPos = document.getElementById('kpiSunPos');
+  const kpiDaylight = document.getElementById('kpiDaylight');
+  const kpiShadow = document.getElementById('kpiShadow');
+  const kpiShadowDir = document.getElementById('kpiShadowDir');
+  const kpiCapture = document.getElementById('kpiCapture');
+  const kpiOptTilt = document.getElementById('kpiOptTilt');
+  const kpiYield = document.getElementById('kpiYield');
+  const kpiSavings = document.getElementById('kpiSavings');
+  const sunriseSunsetNote = document.getElementById('sunriseSunsetNote');
+  const instantKwNote = document.getElementById('instantKwNote');
+
+  const playBtn = document.getElementById('playBtn');
+  const noonBtn = document.getElementById('noonBtn');
+  const optTiltBtn = document.getElementById('optTiltBtn');
+  const copyReportBtn = document.getElementById('copyReportBtn');
+  const exportPngBtn = document.getElementById('exportPngBtn');
+  const themeBtn = document.getElementById('themeBtn');
+  const openPaletteBtn = document.getElementById('openPaletteBtn');
+  const paletteModal = document.getElementById('paletteModal');
+  const paletteSearch = document.getElementById('paletteSearch');
+  const paletteList = document.getElementById('paletteList');
+  const toastEl = document.getElementById('toast');
+
+  let toastTimer = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2100);
+  }
+
+  const CITIES = [
+    { name: 'Vijayawada, AP', lat: 16.5, tilt: 17, az: 180, curr: 'INR', rate: 8.0 },
+    { name: 'Bengaluru', lat: 13.0, tilt: 13, az: 180, curr: 'INR', rate: 8.5 },
+    { name: 'New Delhi', lat: 28.6, tilt: 28, az: 180, curr: 'INR', rate: 7.5 },
+    { name: 'London', lat: 51.5, tilt: 38, az: 180, curr: 'USD', rate: 0.32 },
+    { name: 'New York', lat: 40.7, tilt: 34, az: 180, curr: 'USD', rate: 0.22 },
+    { name: 'Sydney', lat: -33.9, tilt: 30, az: 0, curr: 'USD', rate: 0.26 }
+  ];
+
+  const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const MONTH_MID_DOY = [15, 46, 74, 105, 135, 166, 196, 227, 258, 288, 319, 349];
+  const MONTH_DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+  const state = {
+    city: 'Vijayawada, AP',
+    lat: 16.5,
+    doy: 352,
+    hour: 11.5,
+    tilt: 17,
+    az: 180,
+    kw: 5.0,
+    curr: 'INR',
+    rate: 8.0,
+    playing: false
+  };
+
+  const DEG = Math.PI / 180;
+  const RAD = 180 / Math.PI;
+  const OBSTACLE_H = 3.0; // 3m reference wall/roof height
+
+  function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+
+  function solarPosition(latDeg, doy, hour) {
+    const phi = latDeg * DEG;
+    const decl = 23.44 * DEG * Math.sin((2 * Math.PI / 365) * (doy - 81));
+    const omega = (hour - 12) * 15 * DEG;
+    const sinAlt = clamp(Math.sin(phi) * Math.sin(decl) + Math.cos(phi) * Math.cos(decl) * Math.cos(omega), -1, 1);
+    const alt = Math.asin(sinAlt);
+    const cosAzNum = Math.sin(decl) - Math.sin(alt) * Math.sin(phi);
+    const cosAzDen = Math.max(1e-6, Math.cos(alt) * Math.cos(phi));
+    let az = Math.acos(clamp(cosAzNum / cosAzDen, -1, 1)) * RAD;
+    if (omega > 0) az = 360 - az;
+    return { altDeg: alt * RAD, azDeg: az, declDeg: decl * RAD };
+  }
+
+  function sunriseSunset(latDeg, doy) {
+    const phi = latDeg * DEG;
+    const decl = 23.44 * DEG * Math.sin((2 * Math.PI / 365) * (doy - 81));
+    const cosH0 = -Math.tan(phi) * Math.tan(decl);
+    if (cosH0 <= -1) return { rise: 0, set: 24, daylight: 24 };
+    if (cosH0 >= 1) return { rise: 12, set: 12, daylight: 0 };
+    const h0 = Math.acos(cosH0) * RAD / 15;
+    return { rise: 12 - h0, set: 12 + h0, daylight: 2 * h0 };
+  }
+
+  function panelCaptureAndIrradiance(altDeg, azDeg, tiltDeg, panelAzDeg) {
+    if (altDeg <= 0) return { cosTheta: 0, ghiKw: 0, poaKw: 0 };
+    const alt = altDeg * DEG;
+    const tilt = tiltDeg * DEG;
+    const dAz = (azDeg - panelAzDeg) * DEG;
+    const cosTheta = Math.max(0, Math.sin(alt) * Math.cos(tilt) + Math.cos(alt) * Math.sin(tilt) * Math.cos(dAz));
+    const am = 1 / (Math.sin(alt) + 0.15 * Math.pow(altDeg + 3.885, -1.253));
+    const dni = 1.1 * Math.pow(0.7, Math.pow(Math.max(1, am), 0.678));
+    const diffuse = 0.14 * Math.sin(alt) * (1 + Math.cos(tilt)) / 2;
+    const poaKw = dni * cosTheta + diffuse;
+    return { cosTheta, ghiKw: dni * Math.sin(alt) + 0.14 * Math.sin(alt), poaKw: Math.min(1.15, poaKw) };
+  }
+
+  function dailyKwhPerKw(latDeg, doy, tiltDeg, panelAzDeg) {
+    let sum = 0;
+    const step = 0.25;
+    for (let h = 4; h <= 20; h += step) {
+      const pos = solarPosition(latDeg, doy, h);
+      if (pos.altDeg > 0) {
+        const irr = panelCaptureAndIrradiance(pos.altDeg, pos.azDeg, tiltDeg, panelAzDeg);
+        sum += irr.poaKw * step;
+      }
+    }
+    return sum * 0.78; // 78% real-world performance ratio (inverter, heat, dust, weather)
+  }
+
+  function formatHour(h) {
+    const hrs = Math.floor(h);
+    const mins = Math.round((h - hrs) * 60);
+    const hh = mins === 60 ? hrs + 1 : hrs;
+    const mm = mins === 60 ? 0 : mins;
+    return String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+  }
+
+  function doyToDateStr(doy) {
+    let rem = doy;
+    for (let i = 0; i < 12; i++) {
+      if (rem <= MONTH_DAYS[i]) return `${MONTHS[i]} ${rem}`;
+      rem -= MONTH_DAYS[i];
+    }
+    return 'Dec 31';
+  }
+
+  function compassLabel(deg) {
+    const dirs = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+    return dirs[Math.round(((deg % 360) / 22.5)) % 16];
+  }
+
+  function themeColors() {
+    const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    return {
+      bg: dark ? '#1A1816' : '#FAF3E9',
+      surface: dark ? '#24211E' : '#FFFDF9',
+      ink: dark ? '#FAF3E9' : '#1A1816',
+      muted: dark ? '#B8AEA2' : '#5C544B',
+      grid: dark ? 'rgba(250,243,233,0.12)' : 'rgba(26,24,22,0.12)',
+      sun: '#F59E0B',
+      sunGlow: dark ? 'rgba(251,191,36,0.22)' : 'rgba(245,158,11,0.24)',
+      shadow: dark ? 'rgba(0,0,0,0.52)' : 'rgba(26,24,22,0.26)',
+      panel: dark ? '#38BDF8' : '#0284C7',
+      optBar: dark ? 'rgba(250,243,233,0.22)' : 'rgba(26,24,22,0.18)',
+      curBar: '#F59E0B'
+    };
+  }
+
+  // --- Render Top-Down Compass & Shadow Canvas ---
+  function drawCompass(pos, sunTimes) {
+    const c = themeColors();
+    const W = compassCanvas.width, H = compassCanvas.height;
+    const ctx = compassCtx;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = c.bg;
+    ctx.fillRect(0, 0, W, H);
+
+    const cx = W * 0.5, cy = H * 0.52, R = Math.min(W, H) * 0.39;
+
+    // Concentric altitude rings (30°, 60°, horizon)
+    [1, 0.66, 0.33].forEach((f, idx) => {
+      ctx.beginPath();
+      ctx.arc(cx, cy, R * f, 0, Math.PI * 2);
+      ctx.strokeStyle = idx === 0 ? c.ink : c.grid;
+      ctx.lineWidth = idx === 0 ? 2 : 1.2;
+      ctx.setLineDash(idx === 0 ? [] : [5, 5]);
+      ctx.stroke();
+    });
+    ctx.setLineDash([]);
+
+    // N-S / E-W crosshairs
+    ctx.strokeStyle = c.grid;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - R); ctx.lineTo(cx, cy + R);
+    ctx.moveTo(cx - R, cy); ctx.lineTo(cx + R, cy);
+    ctx.stroke();
+
+    // Cardinal labels
+    ctx.fillStyle = c.ink;
+    ctx.font = '800 13px ui-monospace, Menlo, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('N (0°)', cx, cy - R - 16);
+    ctx.fillText('S (180°)', cx, cy + R + 16);
+    ctx.fillText('E', cx + R + 16, cy);
+    ctx.fillText('W', cx - R - 16, cy);
+
+    // Project solar (alt, az) onto polar compass: r = R * (1 - alt/90)
+    const proj = (altDeg, azDeg) => {
+      const r = R * clamp(1 - altDeg / 90, 0, 1);
+      const rad = (azDeg - 90) * DEG;
+      return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+    };
+
+    // Draw reference Solstice arcs (faint)
+    [172, 352].forEach(refDoy => {
+      ctx.beginPath();
+      let started = false;
+      for (let h = 4; h <= 20; h += 0.2) {
+        const p = solarPosition(state.lat, refDoy, h);
+        if (p.altDeg >= 0) {
+          const pt = proj(p.altDeg, p.azDeg);
+          if (!started) { ctx.moveTo(pt.x, pt.y); started = true; }
+          else ctx.lineTo(pt.x, pt.y);
+        }
+      }
+      ctx.strokeStyle = c.grid;
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 4]);
+      ctx.stroke();
+    });
+    ctx.setLineDash([]);
+
+    // Draw Today's Sun Path Arc
+    ctx.beginPath();
+    let started = false;
+    for (let h = sunTimes.rise; h <= sunTimes.set; h += 0.15) {
+      const p = solarPosition(state.lat, state.doy, h);
+      if (p.altDeg >= 0) {
+        const pt = proj(p.altDeg, p.azDeg);
+        if (!started) { ctx.moveTo(pt.x, pt.y); started = true; }
+        else ctx.lineTo(pt.x, pt.y);
+      }
+    }
+    ctx.strokeStyle = c.sun;
+    ctx.lineWidth = 3.5;
+    ctx.stroke();
+
+    // Hour tick dots along today's arc
+    for (let h = Math.ceil(sunTimes.rise); h <= Math.floor(sunTimes.set); h += 2) {
+      const p = solarPosition(state.lat, state.doy, h);
+      if (p.altDeg > 1) {
+        const pt = proj(p.altDeg, p.azDeg);
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 3.5, 0, Math.PI * 2);
+        ctx.fillStyle = c.ink;
+        ctx.fill();
+      }
+    }
+
+    // Cast real-length shadow polygon behind central 3m rooftop footprint
+    const bw = 42, bh = 28;
+    const panelRad = (state.az - 180) * DEG;
+    if (pos.altDeg > 1.5) {
+      const shLenM = clamp(OBSTACLE_H / Math.tan(pos.altDeg * DEG), 0.2, 12);
+      const pxPerM = 12;
+      const shPx = shLenM * pxPerM;
+      const shAzRad = ((pos.azDeg + 180) - 90) * DEG;
+      const dx = Math.cos(shAzRad) * shPx;
+      const dy = Math.sin(shAzRad) * shPx;
+
+      // Rotated building corners
+      const corners = [
+        { x: -bw / 2, y: -bh / 2 },
+        { x:  bw / 2, y: -bh / 2 },
+        { x:  bw / 2, y:  bh / 2 },
+        { x: -bw / 2, y:  bh / 2 }
+      ].map(pt => ({
+        x: cx + pt.x * Math.cos(panelRad) - pt.y * Math.sin(panelRad),
+        y: cy + pt.x * Math.sin(panelRad) + pt.y * Math.cos(panelRad)
+      }));
+
+      ctx.fillStyle = c.shadow;
+      for (let i = 0; i < 4; i++) {
+        const a = corners[i], b = corners[(i + 1) % 4];
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.lineTo(b.x + dx, b.y + dy);
+        ctx.lineTo(a.x + dx, a.y + dy);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    // Draw Central Rooftop + Solar Array facing state.az
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(panelRad);
+    ctx.fillStyle = c.surface;
+    ctx.strokeStyle = c.ink;
+    ctx.lineWidth = 2.2;
+    ctx.fillRect(-bw / 2, -bh / 2, bw, bh);
+    ctx.strokeRect(-bw / 2, -bh / 2, bw, bh);
+
+    // Solar panel grid on roof
+    ctx.fillStyle = c.panel;
+    ctx.fillRect(-bw / 2 + 4, -bh / 2 + 4, bw - 8, bh - 8);
+    ctx.strokeStyle = c.ink;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, -bh / 2 + 4); ctx.lineTo(0, bh / 2 - 4);
+    ctx.moveTo(-bw / 2 + 4, 0); ctx.lineTo(bw / 2 - 4, 0);
+    ctx.stroke();
+
+    // Facing arrow (points toward panel facing direction = +Y in rotated frame when panelRad = az - 180)
+    ctx.strokeStyle = c.ink;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, bh / 2);
+    ctx.lineTo(0, bh / 2 + 16);
+    ctx.lineTo(-4, bh / 2 + 11);
+    ctx.moveTo(0, bh / 2 + 16);
+    ctx.lineTo(4, bh / 2 + 11);
+    ctx.stroke();
+    ctx.restore();
+
+    // Draw Live Sun Ray + Sun Orb
+    if (pos.altDeg > 0) {
+      const sunPt = proj(pos.altDeg, pos.azDeg);
+      ctx.strokeStyle = c.sun;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.moveTo(sunPt.x, sunPt.y);
+      ctx.lineTo(cx, cy);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.beginPath();
+      ctx.arc(sunPt.x, sunPt.y, 17, 0, Math.PI * 2);
+      ctx.fillStyle = c.sunGlow;
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(sunPt.x, sunPt.y, 9, 0, Math.PI * 2);
+      ctx.fillStyle = c.sun;
+      ctx.fill();
+      ctx.strokeStyle = c.ink;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = c.muted;
+      ctx.font = '800 13px ui-monospace, Menlo, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('SUN BELOW HORIZON (NIGHT)', 16, 26);
+    }
+
+    // Legend corner
+    ctx.textAlign = 'left';
+    ctx.fillStyle = c.muted;
+    ctx.font = '700 11px ui-monospace, Menlo, monospace';
+    ctx.fillText(`Lat ${Math.abs(state.lat).toFixed(1)}°${state.lat >= 0 ? 'N' : 'S'} · ${doyToDateStr(state.doy)}`, 14, H - 14);
+    ctx.textAlign = 'right';
+    ctx.fillText(`Arrow = Panel Facing (${state.az}° ${compassLabel(state.az)})`, W - 14, H - 14);
+  }
+
+  // --- Render Side-Elevation Tilt & Ray Incidence ---
+  function drawElevation(pos, irr) {
+    const c = themeColors();
+    const W = elevCanvas.width, H = elevCanvas.height;
+    const ctx = elevCtx;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = c.bg;
+    ctx.fillRect(0, 0, W, H);
+
+    const groundY = H - 34;
+    const pivotX = W * 0.48;
+
+    // Ground line
+    ctx.strokeStyle = c.ink;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(24, groundY);
+    ctx.lineTo(W - 24, groundY);
+    ctx.stroke();
+
+    // Roof mount stand
+    const panelLen = 110;
+    const tiltRad = state.tilt * DEG;
+    const x1 = pivotX - (panelLen / 2) * Math.cos(tiltRad);
+    const y1 = groundY - 22 - (panelLen / 2) * Math.sin(tiltRad);
+    const x2 = pivotX + (panelLen / 2) * Math.cos(tiltRad);
+    const y2 = groundY - 22 + (panelLen / 2) * Math.sin(tiltRad);
+
+    // Legs
+    ctx.strokeStyle = c.muted;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(x1 + 12, y1 + 8); ctx.lineTo(x1 + 12, groundY);
+    ctx.moveTo(x2 - 12, y2 + 2); ctx.lineTo(x2 - 12, groundY);
+    ctx.stroke();
+
+    // Solar Panel bar
+    ctx.strokeStyle = c.panel;
+    ctx.lineWidth = 9;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.strokeStyle = c.ink;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+
+    // Panel normal vector
+    const midX = (x1 + x2) / 2, midY = (y1 + y2) / 2;
+    const normAng = tiltRad - Math.PI / 2;
+    ctx.strokeStyle = c.muted;
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(midX, midY);
+    ctx.lineTo(midX + Math.cos(normAng) * 58, midY + Math.sin(normAng) * 58);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Sun ray hitting panel
+    if (pos.altDeg > 0) {
+      const altRad = pos.altDeg * DEG;
+      const rayLen = 115;
+      const sx = midX + Math.cos(altRad) * rayLen;
+      const sy = midY - Math.sin(altRad) * rayLen;
+
+      ctx.strokeStyle = c.sun;
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(midX, midY);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(sx, sy, 10, 0, Math.PI * 2);
+      ctx.fillStyle = c.sun;
+      ctx.fill();
+      ctx.strokeStyle = c.ink;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    // Labels
+    ctx.fillStyle = c.ink;
+    ctx.font = '800 12px ui-monospace, Menlo, monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText(`SIDE ELEVATION · TILT β = ${state.tilt}°`, 14, 22);
+    ctx.fillStyle = c.muted;
+    ctx.font = '700 11px ui-monospace, Menlo, monospace';
+    ctx.fillText(`Sun Alt: ${Math.max(0, pos.altDeg).toFixed(1)}°`, 14, 40);
+    ctx.fillText(`Beam Capture: ${(irr.cosTheta * 100).toFixed(1)}%`, 14, 56);
+    ctx.textAlign = 'right';
+    ctx.fillText(`Irradiance: ${(irr.poaKw * 1000).toFixed(0)} W/m²`, W - 14, 22);
+  }
+
+  // --- Render Monthly Generation Bar Chart ---
+  function drawMonthlyChart() {
+    const c = themeColors();
+    const W = monthlyCanvas.width, H = monthlyCanvas.height;
+    const ctx = monthlyCtx;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = c.bg;
+    ctx.fillRect(0, 0, W, H);
+
+    const optTilt = Math.round(clamp(Math.abs(state.lat), 5, 45));
+    const optAz = state.lat >= 0 ? 180 : 0;
+
+    const curMonthKwh = [];
+    const optMonthKwh = [];
+    let totalCur = 0;
+    for (let m = 0; m < 12; m++) {
+      const kCur = dailyKwhPerKw(state.lat, MONTH_MID_DOY[m], state.tilt, state.az) * state.kw * MONTH_DAYS[m];
+      const kOpt = dailyKwhPerKw(state.lat, MONTH_MID_DOY[m], optTilt, optAz) * state.kw * MONTH_DAYS[m];
+      curMonthKwh.push(kCur);
+      optMonthKwh.push(kOpt);
+      totalCur += kCur;
+    }
+
+    const maxVal = Math.max(100, ...curMonthKwh, ...optMonthKwh) * 1.15;
+    const padL = 16, padR = 16, padT = 32, padB = 24;
+    const chartW = W - padL - padR;
+    const chartH = H - padT - padB;
+    const slotW = chartW / 12;
+
+    ctx.fillStyle = c.ink;
+    ctx.font = '800 11px ui-monospace, Menlo, monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('MONTHLY GENERATION (kWh) — AMBER: YOUR TILT · GRAY: OPTIMAL', padL, 18);
+
+    for (let m = 0; m < 12; m++) {
+      const x = padL + m * slotW + 4;
+      const bw = Math.max(8, slotW - 10);
+      const hOpt = (optMonthKwh[m] / maxVal) * chartH;
+      const hCur = (curMonthKwh[m] / maxVal) * chartH;
+
+      // Optimal ghost bar
+      ctx.fillStyle = c.optBar;
+      ctx.fillRect(x, padT + chartH - hOpt, bw, hOpt);
+
+      // Current tilt bar
+      ctx.fillStyle = c.curBar;
+      ctx.fillRect(x + 2, padT + chartH - hCur, bw - 4, hCur);
+      ctx.strokeStyle = c.ink;
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(x + 2, padT + chartH - hCur, bw - 4, hCur);
+
+      ctx.fillStyle = c.muted;
+      ctx.font = '700 10px ui-monospace, Menlo, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(MONTHS[m], x + bw / 2, H - 8);
+    }
+
+    return { totalCur, optTilt, optAz };
+  }
+
+  function renderAll() {
+    // Sync sliders & labels
+    hourSlider.value = state.hour;
+    hourReadout.textContent = formatHour(state.hour);
+    latSlider.value = state.lat;
+    doySlider.value = state.doy;
+    tiltSlider.value = state.tilt;
+    azSlider.value = state.az;
+    kwSlider.value = state.kw;
+    rateSlider.value = state.rate;
+
+    latVal.textContent = `${Math.abs(state.lat).toFixed(1)}° ${state.lat >= 0 ? 'N' : 'S'}`;
+    doyVal.textContent = doyToDateStr(state.doy);
+    tiltVal.textContent = `${state.tilt}°`;
+    azVal.textContent = `${state.az}° ${compassLabel(state.az)}`;
+    kwVal.textContent = `${state.kw.toFixed(1)} kW`;
+    rateVal.textContent = state.curr === 'INR' ? `₹${state.rate.toFixed(1)} / kWh` : `$${state.rate.toFixed(2)} / kWh`;
+
+    const pos = solarPosition(state.lat, state.doy, state.hour);
+    const sunTimes = sunriseSunset(state.lat, state.doy);
+    const irr = panelCaptureAndIrradiance(pos.altDeg, pos.azDeg, state.tilt, state.az);
+    const { totalCur, optTilt, optAz } = drawMonthlyChart();
+
+    drawCompass(pos, sunTimes);
+    drawElevation(pos, irr);
+
+    // Update KPIs
+    kpiSunPos.textContent = pos.altDeg > 0
+      ? `${pos.altDeg.toFixed(1)}° · ${Math.round(pos.azDeg)}° ${compassLabel(pos.azDeg)}`
+      : 'Below Horizon';
+    const dlH = Math.floor(sunTimes.daylight);
+    const dlM = Math.round((sunTimes.daylight - dlH) * 60);
+    kpiDaylight.textContent = `Daylight: ${dlH}h ${String(dlM).padStart(2, '0')}m`;
+
+    if (pos.altDeg > 1.5) {
+      const shLen = OBSTACLE_H / Math.tan(pos.altDeg * DEG);
+      const shDir = (pos.azDeg + 180) % 360;
+      kpiShadow.textContent = shLen > 25 ? '> 25 m' : `${shLen.toFixed(2)} m`;
+      kpiShadowDir.textContent = `Cast toward ${Math.round(shDir)}° ${compassLabel(shDir)}`;
+    } else {
+      kpiShadow.textContent = '—';
+      kpiShadowDir.textContent = 'No direct sun shadow';
+    }
+
+    kpiCapture.textContent = `${(irr.cosTheta * 100).toFixed(1)}%`;
+    kpiOptTilt.textContent = `Optimal annual tilt: ${optTilt}° ${optAz === 180 ? 'S' : 'N'}`;
+
+    kpiYield.textContent = `${Math.round(totalCur).toLocaleString()} kWh`;
+    const savings = totalCur * state.rate;
+    const sym = state.curr === 'INR' ? '₹' : '$';
+    kpiSavings.textContent = `${sym}${Math.round(savings).toLocaleString()} / yr (${state.kw.toFixed(1)} kW)`;
+
+    sunriseSunsetNote.textContent = `Sunrise ${formatHour(sunTimes.rise)} · Solar Noon 12:00 · Sunset ${formatHour(sunTimes.set)}`;
+    const instKw = irr.poaKw * state.kw * 0.82;
+    instantKwNote.textContent = `Instant Output: ${instKw.toFixed(2)} kW`;
+
+    try {
+      localStorage.setItem('sunpath_solar_state', JSON.stringify({
+        city: state.city, lat: state.lat, doy: state.doy, tilt: state.tilt, az: state.az, kw: state.kw, curr: state.curr, rate: state.rate
+      }));
+    } catch (e) {}
+  }
+
+  function applyCity(city) {
+    state.city = city.name;
+    state.lat = city.lat;
+    state.tilt = city.tilt;
+    state.az = city.az;
+    state.curr = city.curr;
+    state.rate = city.rate;
+    if (city.curr === 'USD') {
+      rateSlider.min = '0.08'; rateSlider.max = '0.60'; rateSlider.step = '0.02';
+    } else {
+      rateSlider.min = '2'; rateSlider.max = '25'; rateSlider.step = '0.5';
+    }
+    document.querySelectorAll('#currencyGroup .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.curr === state.curr));
+    renderCityChips();
+    renderAll();
+    showToast(`Loaded ${city.name}`);
+  }
+
+  function renderCityChips() {
+    cityChips.innerHTML = '';
+    CITIES.forEach(c => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chip' + (state.city === c.name ? ' active' : '');
+      btn.textContent = c.name;
+      btn.addEventListener('click', () => applyCity(c));
+      cityChips.appendChild(btn);
+    });
+  }
+
+  function copyReport() {
+    const pos = solarPosition(state.lat, state.doy, state.hour);
+    const sunTimes = sunriseSunset(state.lat, state.doy);
+    const md = [
+      `## SunPath & Rooftop Solar Report — ${state.city}`,
+      `- **Location & Date:** ${Math.abs(state.lat).toFixed(1)}°${state.lat >= 0 ? 'N' : 'S'}, ${doyToDateStr(state.doy)} at ${formatHour(state.hour)}`,
+      `- **Sun Position:** Altitude ${pos.altDeg.toFixed(1)}°, Azimuth ${Math.round(pos.azDeg)}° (${compassLabel(pos.azDeg)})`,
+      `- **Daylight:** ${formatHour(sunTimes.rise)} – ${formatHour(sunTimes.set)} (${sunTimes.daylight.toFixed(1)} hrs)`,
+      `- **Array Setup:** ${state.kw.toFixed(1)} kW · Tilt ${state.tilt}° · Facing ${state.az}° ${compassLabel(state.az)}`,
+      `- **Estimated Annual Yield:** ${kpiYield.textContent} (${kpiSavings.textContent})`
+    ].join('\n');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(md).then(() => showToast('Copied Markdown Solar Report')).catch(() => fallbackCopy(md));
+    } else fallbackCopy(md);
+  }
+
+  function fallbackCopy(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); showToast('Copied Markdown Solar Report'); }
+    catch (e) { showToast('Copy unavailable'); }
+    document.body.removeChild(ta);
+  }
+
+  function exportBlueprintPng() {
+    const out = document.createElement('canvas');
+    out.width = 1120; out.height = 540;
+    const ctx = out.getContext('2d');
+    const c = themeColors();
+    ctx.fillStyle = c.bg;
+    ctx.fillRect(0, 0, out.width, out.height);
+
+    ctx.fillStyle = c.ink;
+    ctx.font = '800 26px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
+    ctx.fillText(`SunPath & Solar Blueprint — ${state.city}`, 28, 44);
+    ctx.font = '700 15px ui-monospace, Menlo, monospace';
+    ctx.fillStyle = c.muted;
+    ctx.fillText(`${doyToDateStr(state.doy)} · ${formatHour(state.hour)} · ${state.kw.toFixed(1)} kW @ ${state.tilt}° tilt (${state.az}° ${compassLabel(state.az)}) · ${kpiYield.textContent}/yr`, 28, 72);
+
+    ctx.drawImage(compassCanvas, 28, 92, 620, 362);
+    ctx.strokeStyle = c.ink; ctx.lineWidth = 2;
+    ctx.strokeRect(28, 92, 620, 362);
+
+    ctx.drawImage(elevCanvas, 668, 92, 424, 155);
+    ctx.strokeRect(668, 92, 424, 155);
+
+    ctx.drawImage(monthlyCanvas, 668, 265, 424, 189);
+    ctx.strokeRect(668, 265, 424, 189);
+
+    ctx.fillStyle = c.muted;
+    ctx.font = '700 13px ui-monospace, Menlo, monospace';
+    ctx.fillText(`Est. Annual Savings: ${kpiSavings.textContent}  ·  ${kpiOptTilt.textContent}`, 28, 492);
+
+    const a = document.createElement('a');
+    a.download = `sunpath-solar-${state.city.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`;
+    a.href = out.toDataURL('image/png');
+    a.click();
+    showToast('Exported SunPath Blueprint PNG');
+  }
+
+  // Animation loop (lightweight 25fps throttle)
+  let animRaf = null, lastTs = 0;
+  function tick(ts) {
+    if (!state.playing) return;
+    if (ts - lastTs > 45) {
+      lastTs = ts;
+      state.hour += 0.12;
+      if (state.hour > 19) state.hour = 5;
+      renderAll();
+    }
+    animRaf = requestAnimationFrame(tick);
+  }
+
+  playBtn.addEventListener('click', () => {
+    state.playing = !state.playing;
+    playBtn.textContent = state.playing ? '⏸ Pause' : '▶ Play Day';
+    if (state.playing) animRaf = requestAnimationFrame(tick);
+    else if (animRaf) cancelAnimationFrame(animRaf);
+  });
+
+  noonBtn.addEventListener('click', () => {
+    state.playing = false;
+    playBtn.textContent = '▶ Play Day';
+    state.hour = 12.0;
+    renderAll();
+    showToast('Jumped to Solar Noon (12:00)');
+  });
+
+  optTiltBtn.addEventListener('click', () => {
+    state.tilt = Math.round(clamp(Math.abs(state.lat), 5, 45));
+    state.az = state.lat >= 0 ? 180 : 0;
+    renderAll();
+    showToast(`Applied Optimal Annual Tilt (${state.tilt}° ${state.az === 180 ? 'S' : 'N'})`);
+  });
+
+  // Slider bindings
+  hourSlider.addEventListener('input', () => { state.hour = parseFloat(hourSlider.value); renderAll(); });
+  latSlider.addEventListener('input', () => { state.city = 'Custom Location'; state.lat = parseFloat(latSlider.value); renderCityChips(); renderAll(); });
+  doySlider.addEventListener('input', () => { state.doy = parseInt(doySlider.value, 10); renderAll(); });
+  tiltSlider.addEventListener('input', () => { state.tilt = parseInt(tiltSlider.value, 10); renderAll(); });
+  azSlider.addEventListener('input', () => { state.az = parseInt(azSlider.value, 10); renderAll(); });
+  kwSlider.addEventListener('input', () => { state.kw = parseFloat(kwSlider.value); renderAll(); });
+  rateSlider.addEventListener('input', () => { state.rate = parseFloat(rateSlider.value); renderAll(); });
+
+  document.querySelectorAll('#seasonGroup .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#seasonGroup .seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.doy = parseInt(btn.dataset.doy, 10);
+      renderAll();
+    });
+  });
+
+  document.querySelectorAll('#currencyGroup .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#currencyGroup .seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.curr = btn.dataset.curr;
+      if (state.curr === 'USD') {
+        rateSlider.min = '0.08'; rateSlider.max = '0.60'; rateSlider.step = '0.02';
+        state.rate = 0.22;
+      } else {
+        rateSlider.min = '2'; rateSlider.max = '25'; rateSlider.step = '0.5';
+        state.rate = 8.0;
+      }
+      renderAll();
+    });
+  });
+
+  copyReportBtn.addEventListener('click', copyReport);
+  exportPngBtn.addEventListener('click', exportBlueprintPng);
+
+  themeBtn.addEventListener('click', () => {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const next = isDark ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    themeBtn.textContent = next === 'dark' ? 'Light Mode' : 'Dark Mode';
+    try { localStorage.setItem('sunpath_solar_theme', next); } catch (e) {}
+    renderAll();
+  });
+
+  // Ctrl+K Modal
+  function renderModal(q = '') {
+    const s = q.trim().toLowerCase();
+    const items = [
+      ...CITIES.map(c => ({ label: c.name, meta: `${Math.abs(c.lat)}°${c.lat >= 0 ? 'N' : 'S'} · Tilt ${c.tilt}°`, run: () => applyCity(c) })),
+      { label: 'Apply Optimal Annual Tilt', meta: 'Action', run: () => optTiltBtn.click() },
+      { label: 'Jump to Summer Solstice (Jun 21)', meta: 'Season', run: () => { state.doy = 172; renderAll(); } },
+      { label: 'Jump to Winter Solstice (Dec 18)', meta: 'Season', run: () => { state.doy = 352; renderAll(); } },
+      { label: 'Export Blueprint PNG', meta: 'Export', run: exportBlueprintPng }
+    ].filter(i => !s || i.label.toLowerCase().includes(s) || i.meta.toLowerCase().includes(s));
+
+    paletteList.innerHTML = '';
+    items.forEach(item => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'modal-item';
+      btn.innerHTML = `<span>${item.label}</span><span style="color:var(--muted);font-size:0.7rem;">${item.meta}</span>`;
+      btn.addEventListener('click', () => { closeModal(); item.run(); });
+      paletteList.appendChild(btn);
+    });
+  }
+
+  function openModal() {
+    paletteModal.classList.add('open');
+    paletteSearch.value = '';
+    renderModal('');
+    setTimeout(() => paletteSearch.focus(), 20);
+  }
+  function closeModal() { paletteModal.classList.remove('open'); }
+
+  openPaletteBtn.addEventListener('click', openModal);
+  paletteModal.addEventListener('click', e => { if (e.target === paletteModal) closeModal(); });
+  paletteSearch.addEventListener('input', () => renderModal(paletteSearch.value));
+
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      paletteModal.classList.contains('open') ? closeModal() : openModal();
+    } else if (e.key === 'Escape' && paletteModal.classList.contains('open')) {
+      closeModal();
+    }
+  });
+
+  // Restore saved preferences safely
+  try {
+    if (localStorage.getItem('sunpath_solar_theme') === 'dark') {
+      document.documentElement.setAttribute('data-theme', 'dark');
+      themeBtn.textContent = 'Light Mode';
+    }
+    const saved = JSON.parse(localStorage.getItem('sunpath_solar_state') || 'null');
+    if (saved && typeof saved.lat === 'number') {
+      Object.assign(state, saved);
+    }
+  } catch (e) {}
+
+  renderCityChips();
+  renderAll();
+})();
+</script>
+</body>
+</html>

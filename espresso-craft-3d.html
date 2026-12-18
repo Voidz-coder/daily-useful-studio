@@ -1,0 +1,1349 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Espresso Craft 3D — Interactive 2.5D Extraction & Machine Simulator</title>
+  <style>
+    :root {
+      /* Warm Paper-and-Ink + Subtle Neo-Brutalism (Light Mode Default) */
+      --bg: #FAF3E9;
+      --card: #F8F0E6;
+      --panel: #FBF7F1;
+      --elevated: #FFFFFF;
+      --hover: #F2E7D8;
+
+      --ink: #1D1B18;
+      --ink-2: #3A352F;
+      --muted: #6F6961;
+      --border: #DDD3C5;
+      --border-strong: #24201A;
+      --shadow-ink: #1D1B18;
+      --dot-color: rgba(29, 27, 24, 0.13);
+
+      /* 5 Semantic Pastel Accent Triads + Metallic Steel */
+      --sage-bg: #D8EED9; --sage-soft: #EAF7EB; --sage-ink: #225B33; --sage-border: #3E8E56;
+      --sage-top: #BCE6C0; --sage-left: #8EC996; --sage-right: #65AB71;
+
+      --lavender-bg: #E6DDF7; --lavender-soft: #F3EEFC; --lavender-ink: #51368E; --lavender-border: #7B5FC2;
+      --lavender-top: #D6C7F5; --lavender-left: #B39AE8; --lavender-right: #8D6FD4;
+
+      --amber-bg: #F9E8C4; --amber-soft: #FDF4E1; --amber-ink: #82530C; --amber-border: #C48B28;
+      --amber-top: #F7DBA0; --amber-left: #E4B963; --amber-right: #C69334;
+
+      --sky-bg: #D7E8F7; --sky-soft: #ECF5FC; --sky-ink: #1F527E; --sky-border: #4A89BD;
+      --sky-top: #BDDDF7; --sky-left: #89BCE8; --sky-right: #5C99CE;
+
+      --coral-bg: #FADBD8; --coral-soft: #FDF0EE; --coral-ink: #8F2526; --coral-border: #CE5350;
+      --coral-top: #F5BDB8; --coral-left: #E28E88; --coral-right: #C4645E;
+
+      --steel-top: #E6E0D6; --steel-left: #C9C0B3; --steel-right: #A89E90;
+      --espresso-dark: #4A2B18; --crema-gold: #D49A52;
+
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+      --radius-card: 12px;
+      --radius-btn: 8px;
+      --radius-pill: 9999px;
+
+      --shadow-xs: 1.5px 2px 0px var(--shadow-ink);
+      --shadow-sm: 2.5px 3px 0px var(--shadow-ink);
+      --shadow-md: 4px 4px 0px var(--shadow-ink);
+      --ease-snap: cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+
+    [data-theme="dark"] {
+      --bg: #1A1816;
+      --card: #221F1C;
+      --panel: #272320;
+      --elevated: #2F2A26;
+      --hover: #36302B;
+
+      --ink: #F3ECE1;
+      --ink-2: #CFC6B8;
+      --muted: #9A9184;
+      --border: #3A352F;
+      --border-strong: #DED6C8;
+      --shadow-ink: #090807;
+      --dot-color: rgba(243, 236, 225, 0.12);
+
+      --sage-bg: #223626; --sage-soft: #1C2B1F; --sage-ink: #8CD69A; --sage-border: #4D8F5A;
+      --sage-top: #43704C; --sage-left: #305438; --sage-right: #203B26;
+
+      --lavender-bg: #2E2542; --lavender-soft: #251E36; --lavender-ink: #C6B2F7; --lavender-border: #765BB8;
+      --lavender-top: #5A468A; --lavender-left: #43346B; --lavender-right: #2F244D;
+
+      --amber-bg: #3A2D16; --amber-soft: #2E2412; --amber-ink: #F2C46D; --amber-border: #B3812A;
+      --amber-top: #826126; --amber-left: #63481A; --amber-right: #473311;
+
+      --sky-bg: #1D2F40; --sky-soft: #172533; --sky-ink: #84C1F2; --sky-border: #447EB0;
+      --sky-top: #37638C; --sky-left: #264A6B; --sky-right: #19344D;
+
+      --coral-bg: #3D1F20; --coral-soft: #301819; --coral-ink: #F58F8B; --coral-border: #B54B48;
+      --coral-top: #853A38; --coral-left: #632928; --coral-right: #471C1B;
+
+      --steel-top: #544E46; --steel-left: #423D36; --steel-right: #322E28;
+      --espresso-dark: #6E3F24; --crema-gold: #E0A960;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 220ms ease, color 220ms ease;
+    }
+
+    /* TOP STICKY BAR */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      height: 58px;
+      background: var(--card);
+      border-bottom: 1.5px solid var(--border-strong);
+      padding: 0 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .topbar-left { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
+    .brand { display: flex; align-items: center; gap: 0.55rem; }
+    .brand-name { font-weight: 800; font-size: 1rem; letter-spacing: -0.02em; white-space: nowrap; }
+    .brand-pill {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 0.12rem 0.5rem;
+      border-radius: var(--radius-pill);
+      background: var(--amber-bg);
+      color: var(--amber-ink);
+      border: 1px solid var(--border-strong);
+      white-space: nowrap;
+    }
+
+    .mode-tabs {
+      display: flex;
+      align-items: center;
+      gap: 0.28rem;
+      background: var(--bg);
+      padding: 0.22rem;
+      border-radius: var(--radius-pill);
+      border: 1.5px solid var(--border);
+    }
+
+    .mode-tab {
+      appearance: none;
+      border: 1.5px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 0.3rem 0.75rem;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: all 140ms var(--ease-snap);
+    }
+
+    .mode-tab:hover { color: var(--ink); }
+    .mode-tab.active {
+      background: var(--sage-bg);
+      color: var(--sage-ink);
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-xs);
+    }
+
+    .topbar-right { display: flex; align-items: center; gap: 0.45rem; }
+
+    .search-trigger {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      background: var(--elevated);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-btn);
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 0.36rem 0.65rem;
+      cursor: pointer;
+      box-shadow: var(--shadow-xs);
+    }
+    .search-trigger:hover { color: var(--ink); transform: translate(-1px, -1px); box-shadow: var(--shadow-sm); }
+
+    .kbd {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 0.08rem 0.35rem;
+      border-radius: 4px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--ink-2);
+    }
+
+    /* NEO-BRUTALIST BUTTONS */
+    .btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 0.42rem 0.8rem;
+      border-radius: var(--radius-btn);
+      border: 1.5px solid var(--border-strong);
+      background: var(--elevated);
+      color: var(--ink);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), var(--shadow-xs);
+      cursor: pointer;
+      transition: transform 120ms var(--ease-snap), box-shadow 120ms var(--ease-snap);
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: var(--shadow-sm); }
+    .btn:active:not(:disabled) { transform: translate(1.5px, 1.5px); box-shadow: 0 0 0 var(--shadow-ink); }
+    .btn--sm { padding: 0.3rem 0.58rem; font-size: 11.5px; }
+    .btn--primary { background: var(--sage-bg); color: var(--sage-ink); }
+    .btn--amber { background: var(--amber-bg); color: var(--amber-ink); }
+    .btn--sky { background: var(--sky-bg); color: var(--sky-ink); }
+    .btn--coral { background: var(--coral-bg); color: var(--coral-ink); }
+    .btn--lavender { background: var(--lavender-bg); color: var(--lavender-ink); }
+
+    /* MAIN WORKSPACE (2-COLUMN RESPONSIVE LAB) */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.42fr) minmax(320px, 0.92fr);
+      min-height: calc(100vh - 58px);
+    }
+
+    .workspace.hidden, .alt-view.hidden { display: none; }
+
+    .stage-col {
+      padding: 1.15rem 1.35rem 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+      min-width: 0;
+    }
+
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .breadcrumb { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); margin-bottom: 0.2rem; }
+    .title { font-size: 1.7rem; font-weight: 800; letter-spacing: -0.02em; margin: 0 0 0.2rem; line-height: 1.15; }
+    .subtitle { margin: 0; color: var(--ink-2); font-size: 13.5px; }
+
+    .pill-row { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+    .pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 0.18rem 0.55rem;
+      border-radius: var(--radius-pill);
+      border: 1.25px solid var(--border-strong);
+    }
+    .pill--sage { background: var(--sage-bg); color: var(--sage-ink); }
+    .pill--amber { background: var(--amber-bg); color: var(--amber-ink); }
+    .pill--lavender { background: var(--lavender-bg); color: var(--lavender-ink); }
+    .pill--sky { background: var(--sky-bg); color: var(--sky-ink); }
+    .pill--coral { background: var(--coral-bg); color: var(--coral-ink); }
+
+    /* 4-CARD TELEMETRY STRIP */
+    .metrics-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.6rem;
+    }
+
+    .metric-card {
+      background: var(--panel);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 0.55rem 0.7rem;
+      box-shadow: var(--shadow-xs);
+    }
+
+    .metric-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .metric-val { font-family: var(--font-mono); font-size: 1rem; font-weight: 800; margin-top: 0.12rem; }
+    .metric-val.ok { color: var(--sage-ink); }
+    .metric-val.warn { color: var(--amber-ink); }
+    .metric-val.danger { color: var(--coral-ink); }
+    .metric-val.info { color: var(--sky-ink); }
+
+    /* 2.5D DIAGRAM CARD */
+    .canvas-card {
+      background: var(--panel);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .canvas-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.55rem 0.85rem;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .toolbar-group { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+
+    .slider-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: var(--elevated);
+      border: 1.25px solid var(--border-strong);
+      border-radius: var(--radius-btn);
+      padding: 0.22rem 0.55rem;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+    }
+    .slider-pill input[type="range"] { width: 88px; accent-color: var(--border-strong); cursor: pointer; }
+
+    .iso-viewport {
+      position: relative;
+      min-height: 385px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.65rem;
+      background-image: radial-gradient(var(--dot-color) 1.25px, transparent 1.25px);
+      background-size: 20px 20px;
+    }
+
+    .iso-viewport svg { width: 100%; max-width: 720px; height: auto; display: block; }
+
+    /* MICRO-ANIMATIONS */
+    @keyframes dashFlow { to { stroke-dashoffset: -24; } }
+    @keyframes coilBreathe { 0%, 100% { opacity: 0.82; stroke-width: 4.8; } 50% { opacity: 1; stroke-width: 6.2; } }
+    @keyframes steamRise { 0% { transform: translate(0, 6px) scale(0.6); opacity: 0; } 30% { opacity: 0.9; } 100% { transform: translate(6px, -22px) scale(1.3); opacity: 0; } }
+    @keyframes pourStream { 0% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -20; } }
+
+    .dash-flow { stroke-dasharray: 8 4; animation: dashFlow 0.72s linear infinite; }
+    .coil-glow { animation: coilBreathe 1.4s ease-in-out infinite; }
+    .steam-1 { animation: steamRise 1.5s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+    .steam-2 { animation: steamRise 1.5s ease-out 0.5s infinite; transform-box: fill-box; transform-origin: center; }
+    .steam-3 { animation: steamRise 1.5s ease-out 1.0s infinite; transform-box: fill-box; transform-origin: center; }
+    .pour-flow { stroke-dasharray: 6 4; animation: pourStream 0.45s linear infinite; }
+
+    .iso-paused .dash-flow, .iso-paused .coil-glow, .iso-paused .steam-1,
+    .iso-paused .steam-2, .iso-paused .steam-3, .iso-paused .pour-flow { animation-play-state: paused; }
+
+    .explode-layer { cursor: pointer; transition: opacity 200ms ease; }
+    .explode-info-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      padding: 0.55rem 0.9rem;
+      background: var(--lavender-soft);
+      border-top: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      flex-wrap: wrap;
+    }
+    .explode-info-bar.hidden { display: none; }
+
+    .flow-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+      padding: 0.5rem 0.9rem;
+      border-top: 1px solid var(--border);
+      background: var(--card);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .leg-item { display: inline-flex; align-items: center; gap: 0.35rem; }
+    .leg-dot { width: 9px; height: 9px; border-radius: 50%; border: 1.25px solid var(--border-strong); }
+
+    /* PRESET BAR */
+    .preset-bar {
+      background: var(--panel);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 0.65rem 0.85rem;
+    }
+    .preset-title {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--muted);
+      margin-bottom: 0.45rem;
+    }
+    .preset-chips { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+
+    /* RIGHT BARISTA CONTROL CONSOLE */
+    .console-col {
+      background: var(--card);
+      border-left: 1.5px solid var(--border);
+      padding: 1.15rem 1.1rem 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      height: calc(100vh - 58px);
+      position: sticky;
+      top: 58px;
+      overflow-y: auto;
+    }
+
+    .control-card {
+      background: var(--panel);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-card);
+      padding: 1rem 1.05rem;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+    }
+
+    .param-row { display: flex; flex-direction: column; gap: 0.28rem; }
+    .param-head {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+    .param-row input[type="range"] { width: 100%; accent-color: var(--border-strong); cursor: pointer; }
+    .param-hint { font-size: 11px; color: var(--muted); }
+
+    .callout {
+      border: 1.5px solid var(--border-strong);
+      border-radius: 9px;
+      padding: 0.7rem 0.8rem;
+      font-size: 12.5px;
+    }
+    .callout--idea { background: var(--lavender-soft); border-left: 5px solid var(--lavender-border); }
+    .callout--ok { background: var(--sage-soft); border-left: 5px solid var(--sage-border); }
+    .callout--warn { background: var(--coral-soft); border-left: 5px solid var(--coral-border); }
+    .callout-title {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.2rem;
+    }
+
+    /* INSPECTOR TABS */
+    .inspector {
+      background: var(--panel);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .inspector-tabs { display: flex; border-bottom: 1px solid var(--border); background: var(--card); }
+    .insp-tab {
+      flex: 1;
+      appearance: none;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 0.5rem 0.35rem;
+      cursor: pointer;
+    }
+    .insp-tab.active { color: var(--ink); border-bottom-color: var(--border-strong); background: var(--panel); }
+    .inspector-body { padding: 0.75rem 0.85rem; font-size: 12.5px; }
+    .part-row { padding: 0.4rem 0; border-bottom: 1px dashed var(--border); }
+    .part-row:last-child { border-bottom: 0; }
+    .part-name { font-family: var(--font-mono); font-weight: 700; font-size: 11.5px; }
+    .part-desc { font-size: 12px; color: var(--muted); }
+
+    /* RECIPES VIEW */
+    .alt-view { max-width: 1060px; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; }
+    .recipe-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(295px, 1fr)); gap: 1rem; margin-top: 1.15rem; }
+    .recipe-card {
+      background: var(--panel);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-sm);
+      padding: 1rem 1.1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+    .recipe-card h3 { margin: 0; font-size: 1.05rem; display: flex; justify-content: space-between; align-items: center; }
+
+    /* CTRL+K MODAL */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(15, 13, 10, 0.55);
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 9vh 1rem 1rem;
+    }
+    .modal-backdrop.hidden { display: none; }
+    .modal-box {
+      width: 100%;
+      max-width: 520px;
+      background: var(--panel);
+      border: 2px solid var(--border-strong);
+      border-radius: var(--radius-card);
+      box-shadow: 6px 6px 0px var(--shadow-ink);
+      overflow: hidden;
+    }
+    .modal-input-wrap { padding: 0.75rem 0.9rem; border-bottom: 1.5px solid var(--border); display: flex; align-items: center; gap: 0.5rem; }
+    .modal-input { width: 100%; border: 0; outline: 0; background: transparent; color: var(--ink); font-family: var(--font-mono); font-size: 13.5px; }
+    .modal-results { max-height: 290px; overflow-y: auto; padding: 0.45rem; }
+    .search-row {
+      width: 100%;
+      appearance: none;
+      border: 1.5px solid transparent;
+      background: transparent;
+      color: var(--ink);
+      padding: 0.52rem 0.7rem;
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      text-align: left;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+    .search-row:hover, .search-row.focused { background: var(--sage-bg); color: var(--sage-ink); border-color: var(--border-strong); }
+
+    @media (max-width: 960px) {
+      .workspace { grid-template-columns: 1fr; }
+      .console-col { height: auto; position: static; border-left: 0; border-top: 1.5px solid var(--border); }
+      .metrics-strip { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 600px) {
+      .brand-pill, .search-trigger .s-lbl { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand">
+        <svg width="26" height="26" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <polygon points="16,3 28,9.5 16,16 4,9.5" fill="var(--amber-top)" stroke="var(--border-strong)" stroke-width="1.6" stroke-linejoin="round"/>
+          <polygon points="4,9.5 16,16 16,28 4,21.5" fill="var(--amber-left)" stroke="var(--border-strong)" stroke-width="1.6" stroke-linejoin="round"/>
+          <polygon points="28,9.5 16,16 16,28 28,21.5" fill="var(--amber-right)" stroke="var(--border-strong)" stroke-width="1.6" stroke-linejoin="round"/>
+        </svg>
+        <span class="brand-name">Espresso Craft 3D</span>
+        <span class="brand-pill">Barista Physics Lab</span>
+      </div>
+    </div>
+
+    <div class="mode-tabs" role="tablist">
+      <button class="mode-tab active" data-mode="lab" role="tab">Brew Lab</button>
+      <button class="mode-tab" data-mode="explode" role="tab">Explode 3D</button>
+      <button class="mode-tab" data-mode="recipes" role="tab">Recipes</button>
+    </div>
+
+    <div class="topbar-right">
+      <button class="search-trigger" id="openSearchBtn">
+        <span>⌕</span><span class="s-lbl">Jump to preset...</span><span class="kbd">Ctrl K</span>
+      </button>
+      <button class="btn btn--sm" id="themeToggle" aria-label="Toggle dark mode"><span id="themeIcon">☾</span></button>
+    </div>
+  </header>
+
+  <!-- BREW LAB + EXPLODE WORKSPACE -->
+  <div class="workspace" id="labWorkspace">
+    <main class="stage-col">
+      <div class="header-row">
+        <div>
+          <div class="breadcrumb" id="viewBreadcrumb">Espresso Craft 3D / Live Thermodynamic Extraction Simulator</div>
+          <h1 class="title" id="viewTitle">9-Bar Espresso Machine Cutaway</h1>
+          <p class="subtitle" id="viewSub">Dial in grind size, boiler temperature, and pump pressure to watch water flash-extract crema—or explode the machine to inspect every internal connection.</p>
+        </div>
+        <div class="pill-row">
+          <span class="pill pill--amber" id="shotTimerPill">0.0 s</span>
+          <span class="pill pill--sage" id="ratioPill">1 : 2.0</span>
+          <span class="pill pill--lavender" id="shotStatePill">BREWING</span>
+        </div>
+      </div>
+
+      <!-- LIVE 4-CARD TELEMETRY -->
+      <div class="metrics-strip" id="metricsStrip"></div>
+
+      <!-- 2.5D ILLUSTRATED STAGE CARD -->
+      <section class="canvas-card">
+        <div class="canvas-toolbar">
+          <div class="toolbar-group">
+            <button class="btn btn--sm" id="pauseBtn">⏸ Pause</button>
+            <button class="btn btn--sm btn--amber" id="replayBtn">↻ Pull New Shot</button>
+            <button class="btn btn--sm" id="speedBtn">1.0×</button>
+            <button class="btn btn--sm btn--sky" id="explodeToggleBtn">⊞ Explode 3D</button>
+          </div>
+          <div class="toolbar-group" id="contextControls"></div>
+        </div>
+
+        <div class="iso-viewport" id="isoViewport"></div>
+        <div class="explode-info-bar hidden" id="explodeInfoBar"></div>
+
+        <div class="flow-legend">
+          <span class="leg-item"><i class="leg-dot" style="background:var(--sky-right)"></i>Cold Reservoir Water</span>
+          <span class="leg-item"><i class="leg-dot" style="background:var(--coral-right)"></i>93°C 9-Bar Hot Water</span>
+          <span class="leg-item"><i class="leg-dot" style="background:var(--crema-gold)"></i>Golden Espresso &amp; Crema</span>
+          <span class="leg-item"><i class="leg-dot" style="background:var(--sage-right)"></i>130°C Dry Steam</span>
+        </div>
+      </section>
+
+      <!-- QUICK BARISTA PRESETS -->
+      <section class="preset-bar">
+        <div class="preset-title">ONE-CLICK BARISTA PRESETS &amp; FAULT SCENARIOS</div>
+        <div class="preset-chips" id="presetChips"></div>
+      </section>
+    </main>
+
+    <!-- RIGHT BARISTA CONTROL CONSOLE -->
+    <aside class="console-col">
+      <div class="control-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-family:var(--font-mono);font-size:11px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);">Extraction Dial-In</span>
+          <span class="pill pill--sky" id="activePresetBadge">Classic Double</span>
+        </div>
+
+        <div class="param-row">
+          <div class="param-head"><span>Pump Pressure</span><span id="lblPressure">9.0 bar</span></div>
+          <input type="range" min="3" max="12" step="0.5" value="9" id="inPressure" />
+          <div class="param-hint">9 bar drives rich crema; 6 bar softens acidity (Turbo Shot).</div>
+        </div>
+
+        <div class="param-row">
+          <div class="param-head"><span>PID Boiler Temp</span><span id="lblTemp">93 °C</span></div>
+          <input type="range" min="88" max="96" step="1" value="93" id="inTemp" />
+          <div class="param-hint">Higher temp extracts light roasts; lower temp tames dark-roast bitterness.</div>
+        </div>
+
+        <div class="param-row">
+          <div class="param-head"><span>Grind Fineness</span><span id="lblGrind">Fine (220 µm)</span></div>
+          <input type="range" min="1" max="10" step="1" value="7" id="inGrind" />
+          <div class="param-hint">Finer grind raises puck resistance and slows shot flow rate.</div>
+        </div>
+
+        <div class="param-row">
+          <div class="param-head"><span>Coffee Dose</span><span id="lblDose">18 g</span></div>
+          <input type="range" min="14" max="22" step="1" value="18" id="inDose" />
+        </div>
+
+        <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+          <button class="btn btn--sm btn--sky" id="steamBtn" style="flex:1;">☁ Steam Wand: OFF</button>
+          <button class="btn btn--sm" id="channelBtn" style="flex:1;">⚠ Channeling Fault</button>
+        </div>
+
+        <div class="callout callout--ok" id="tasteCallout">
+          <div class="callout-title" id="tasteTitle">✦ Balanced Sweet Spot</div>
+          <div id="tasteBody">Syrupy hazelnut body, sweet caramel finish, and tiger-striped crema.</div>
+        </div>
+      </div>
+
+      <div class="inspector">
+        <div class="inspector-tabs">
+          <button class="insp-tab active" data-insp="parts">Hardware</button>
+          <button class="insp-tab" data-insp="physics">Physics</button>
+          <button class="insp-tab" data-insp="tasting">Cup Notes</button>
+        </div>
+        <div class="inspector-body" id="inspectorBody"></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- RECIPES VIEW -->
+  <section class="alt-view hidden" id="recipesView">
+    <div class="header-row">
+      <div>
+        <div class="breadcrumb">Espresso Craft 3D / Dial-In Recipes</div>
+        <h1 class="title">Barista Extraction Profiles</h1>
+        <p class="subtitle">Load any classic or modern espresso profile straight into the live 2.5D simulator.</p>
+      </div>
+      <button class="btn btn--primary btn--sm" id="backToLabBtn">← Back to Brew Lab</button>
+    </div>
+    <div class="recipe-grid" id="recipeGrid"></div>
+  </section>
+
+  <!-- CTRL+K COMMAND PALETTE -->
+  <div class="modal-backdrop hidden" id="searchModal" role="dialog" aria-modal="true" aria-label="Quick command palette">
+    <div class="modal-box">
+      <div class="modal-input-wrap">
+        <span>⌕</span>
+        <input type="text" class="modal-input" id="searchInput" placeholder="Jump to recipe, mode, or machine part..." autocomplete="off" />
+        <span class="kbd">ESC</span>
+      </div>
+      <div class="modal-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const PRESETS = [
+        { id: 'classic', name: 'Classic Double', tag: '1:2.0 · 28s', pressure: 9, temp: 93, grind: 7, dose: 18, steam: false, channel: false, desc: 'Balanced modern café standard: syrupy body, caramel sweetness, and dense golden crema.' },
+        { id: 'ristretto', name: 'Ristretto', tag: '1:1.5 · 32s', pressure: 9, temp: 92, grind: 9, dose: 19, steam: false, channel: false, desc: 'Very fine grind restricts flow for an intense, syrupy, chocolate-forward short shot.' },
+        { id: 'turbo', name: 'Turbo Shot', tag: '6 bar · 16s', pressure: 6, temp: 94, grind: 4, dose: 18, steam: false, channel: false, desc: 'Lower 6-bar pressure with coarser grind eliminates channeling for high, clean clarity.' },
+        { id: 'lungo', name: 'Lungo', tag: '1:3.0 · 34s', pressure: 9, temp: 91, grind: 5, dose: 17, steam: false, channel: false, desc: 'Longer water contact pulls floral aromatics with lighter body—lower temp keeps bitterness in check.' },
+        { id: 'flatwhite', name: 'Flat White + Steam', tag: '9 bar + 130°C', pressure: 9, temp: 93, grind: 7, dose: 18, steam: true, channel: false, desc: 'Classic double shot paired with pressurized 130°C dry steam texturing velvety microfoam.' },
+        { id: 'channeling', name: 'Channeling Fault', tag: 'Cracked Puck', pressure: 11, temp: 95, grind: 8, dose: 18, steam: false, channel: true, desc: 'Excessive 11-bar pressure fractures the puck, letting water blast unevenly through one crack (sour + bitter).' }
+      ];
+
+      const EXPLODE_LAYERS = [
+        { name: 'Top Cup Warmer & Water Reservoir', accent: 'sky', conn: 'Gravity intake tube feeds cold water to pump', detail: 'Removable translucent tank sits behind the passive stainless cup-warming deck.' },
+        { name: 'PID Brass Boiler & 1200W Coil', accent: 'coral', conn: 'NTC probe regulates 93°C brew / 130°C steam', detail: 'Insulated brass pressure vessel flashes cold pump water to exact brewing temperature.' },
+        { name: '9-Bar Vibration Pump & OPV Valve', accent: 'lavender', conn: 'Over-pressure valve bleeds excess above 9 bar', detail: 'Electromagnetic piston oscillates at 50/60 Hz to build crisp 9-bar hydraulic head.' },
+        { name: '58mm Group Head & Portafilter', accent: 'amber', conn: 'Bayonet ears lock basket against silicone gasket', detail: 'Dispersion screen spreads hot water evenly across the tamped coffee puck.' },
+        { name: 'Stainless Drip Tray & Cup Stage', accent: 'sage', conn: '3-way solenoid dumps residual puck pressure here', detail: 'Catches exhaust water when the shot ends so the puck stays dry and knockable.' }
+      ];
+
+      const HARDWARE_PARTS = [
+        { name: 'PID Brass Boiler', desc: 'Holds thermal mass steady within ±0.5°C using a PID controller + 1200W immersion coil.' },
+        { name: '9-Bar Vibration Pump', desc: 'Oscillating solenoid piston pushes water through the tightly tamped coffee puck.' },
+        { name: '3-Way Solenoid Valve', desc: 'Vents pressurized water from the puck into the drip tray the instant you stop brewing.' },
+        { name: '58mm Portafilter Basket', desc: 'Precision micro-perforated stainless basket holding 14–22g of ground coffee.' },
+        { name: 'Dry Steam Wand', desc: 'Injects 130°C pressurized vapor into cold milk to stretch proteins into glossy microfoam.' }
+      ];
+
+      const state = {
+        mode: 'lab', // lab | explode | recipes
+        theme: 'light',
+        paused: false,
+        speed: 1.0,
+        pressure: 9.0,
+        temp: 93,
+        grind: 7,
+        dose: 18,
+        steam: false,
+        channel: false,
+        presetName: 'Classic Double',
+        inspTab: 'parts',
+        explodeAmt: 100,
+        selectedLayer: null,
+        shotSec: 0
+      };
+
+      try {
+        const saved = JSON.parse(localStorage.getItem('espresso_craft_3d_v1') || 'null');
+        if (saved && saved.theme) state.theme = saved.theme;
+      } catch (e) {}
+
+      function saveTheme() {
+        try { localStorage.setItem('espresso_craft_3d_v1', JSON.stringify({ theme: state.theme })); } catch (e) {}
+      }
+
+      /* Compute realistic espresso extraction physics from sliders */
+      function computePhysics() {
+        const grindMicrons = Math.round(520 - state.grind * 42);
+        const grindLabel = state.grind >= 8 ? 'Very Fine' : (state.grind >= 6 ? 'Fine' : (state.grind >= 4 ? 'Medium-Fine' : 'Coarse'));
+        // Darcy's law simplified: Flow rate proportional to pressure / (grind resistance * dose)
+        let flow = (state.pressure * 0.42) / ((0.45 + state.grind * 0.22) * (state.dose / 18));
+        if (state.channel) flow *= 1.85;
+        flow = Math.max(0.35, Math.min(4.8, flow));
+        const targetYield = state.dose * (state.grind >= 9 ? 1.5 : (state.grind <= 5 ? 2.8 : 2.0));
+        const shotDuration = Math.round(targetYield / flow);
+        // Extraction yield % (ideal 19%–22%)
+        let ey = 14.5 + (state.temp - 88) * 0.65 + (state.grind * 0.55) + (state.pressure > 9.5 ? -1.1 : 0.4);
+        if (state.channel) ey -= 3.2;
+        ey = Math.max(12.5, Math.min(26.0, ey));
+
+        let profile = 'Balanced';
+        let profileCls = 'ok';
+        let calloutCls = 'callout--ok';
+        let title = '✦ Balanced Sweet Spot';
+        let body = 'Syrupy hazelnut body, sweet caramel finish, and tiger-striped golden crema.';
+
+        if (state.channel) {
+          profile = 'Channeled';
+          profileCls = 'danger';
+          calloutCls = 'callout--warn';
+          title = '▲ Puck Channeling Fault';
+          body = 'High-pressure water carved a fast crack through the puck—mixing sour under-extracted and harsh bitter notes.';
+        } else if (ey < 18.5 || shotDuration < 15) {
+          profile = 'Sour / Fast';
+          profileCls = 'warn';
+          calloutCls = 'callout--idea';
+          title = '✦ Under-Extracted (Sour)';
+          body = 'Water rushed through too fast or too cool. Try a finer grind or +2°C boiler temp to unlock sweetness.';
+        } else if (ey > 22.8 || shotDuration > 38) {
+          profile = 'Bitter / Slow';
+          profileCls = 'danger';
+          calloutCls = 'callout--warn';
+          title = '▲ Over-Extracted (Bitter)';
+          body = 'High resistance or hot water pulled astringent tannins. Coarsen the grind slightly or drop boiler temp.';
+        }
+
+        return { grindMicrons, grindLabel, flow, targetYield, shotDuration, ey, profile, profileCls, calloutCls, title, body };
+      }
+
+      function svgDefs() {
+        return `<defs>
+          <linearGradient id="waterG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="var(--sky-top)" stop-opacity="0.9"/>
+            <stop offset="100%" stop-color="var(--sky-right)" stop-opacity="0.95"/>
+          </linearGradient>
+          <linearGradient id="brassG" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="var(--amber-top)"/>
+            <stop offset="100%" stop-color="var(--amber-right)"/>
+          </linearGradient>
+          <linearGradient id="steelG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="var(--steel-top)"/>
+            <stop offset="100%" stop-color="var(--steel-right)"/>
+          </linearGradient>
+          <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="2.4" result="b"/>
+            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>`;
+      }
+
+      function pillBadge(x, y, text, bgVar, inkVar) {
+        const w = Math.max(78, text.length * 6.7 + 18);
+        return `<g>
+          <rect x="${x - w / 2 + 2}" y="${y - 11 + 2}" width="${w}" height="22" rx="11" fill="var(--shadow-ink)"/>
+          <rect x="${x - w / 2}" y="${y - 11}" width="${w}" height="22" rx="11" fill="var(--${bgVar})" stroke="var(--border-strong)" stroke-width="1.4"/>
+          <text x="${x}" y="${y + 3.5}" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" font-weight="800" fill="var(--${inkVar})">${text}</text>
+        </g>`;
+      }
+
+      function packets(pathId, colorVar, count = 3) {
+        let out = '';
+        for (let i = 0; i < count; i++) {
+          out += `<g data-path="${pathId}" data-offset="${(i / count).toFixed(3)}">
+            <circle r="8" fill="var(--${colorVar})" opacity="0.24"/>
+            <circle r="4.8" fill="var(--${colorVar})" stroke="var(--border-strong)" stroke-width="1.4"/>
+            <circle r="1.6" cx="-1.2" cy="-1.2" fill="#fff" opacity="0.8"/>
+          </g>`;
+        }
+        return out;
+      }
+
+      /* LIVE 2.5D ESPRESSO MACHINE CUTAWAY SVG */
+      function buildLiveSvg(phys) {
+        const pauseCls = state.paused ? 'iso-paused' : '';
+        const fillPct = Math.min(1, state.shotSec / Math.max(10, phys.shotDuration));
+        const cupLiquidH = Math.round(fillPct * 34);
+        const gaugeAngle = -125 + (state.pressure / 12) * 250;
+
+        return `<svg class="${pauseCls}" viewBox="0 0 720 390" xmlns="http://www.w3.org/2000/svg">
+          ${svgDefs()}
+          <!-- Soft Ground Shadow -->
+          <ellipse cx="360" cy="356" rx="285" ry="22" fill="var(--ink)" opacity="0.09"/>
+
+          <!-- Insulated Hydraulic Pipes -->
+          <path d="M 122 212 L 122 268 L 210 268" fill="none" stroke="var(--border-strong)" stroke-width="6" stroke-linecap="round"/>
+          <path id="pCold" class="dash-flow" d="M 122 212 L 122 268 L 210 268" fill="none" stroke="var(--sky-top)" stroke-width="2.8"/>
+
+          <path d="M 278 260 L 340 218 L 340 165" fill="none" stroke="var(--border-strong)" stroke-width="6" stroke-linecap="round"/>
+          <path id="pPump" class="dash-flow" d="M 278 260 L 340 218 L 340 165" fill="none" stroke="var(--lavender-top)" stroke-width="2.8"/>
+
+          <path d="M 382 140 L 478 140 L 478 196" fill="none" stroke="var(--border-strong)" stroke-width="6.5" stroke-linecap="round"/>
+          <path id="pHot" class="dash-flow" d="M 382 140 L 478 140 L 478 196" fill="none" stroke="var(--coral-top)" stroke-width="3"/>
+
+          <!-- Optional Steam Wand Pipe -->
+          <path d="M 382 118 L 598 118 L 626 246" fill="none" stroke="var(--border-strong)" stroke-width="5.5" stroke-linecap="round"/>
+          <path id="pSteam" class="${state.steam ? 'dash-flow' : ''}" d="M 382 118 L 598 118 L 626 246" fill="none" stroke="${state.steam ? 'var(--sage-top)' : 'var(--steel-top)'}" stroke-width="2.4"/>
+
+          <!-- 1. TRANSLUCENT WATER RESERVOIR (Rear Left) -->
+          <g>
+            <path d="M 78,92 L 78,204 A 44,15 0 0 0 166,204 L 166,92 Z" fill="var(--elevated)" fill-opacity="0.55" stroke="var(--border-strong)" stroke-width="1.7"/>
+            <path d="M 80,118 L 80,203 A 42,14 0 0 0 164,203 L 164,118 Z" fill="url(#waterG)"/>
+            <ellipse cx="122" cy="118" rx="42" ry="14" fill="var(--sky-top)" stroke="var(--sky-border)" stroke-width="1.2"/>
+            <ellipse cx="122" cy="92" rx="44" ry="15" fill="var(--elevated)" fill-opacity="0.7" stroke="var(--border-strong)" stroke-width="1.7"/>
+            <text x="82" y="236" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="800" fill="var(--ink)">Water Tank</text>
+            ${pillBadge(122, 62, '20°C FILTERED', 'sky-bg', 'sky-ink')}
+          </g>
+
+          <!-- 2. 9-BAR VIBRATION PUMP + ANALOG GAUGE -->
+          <g>
+            <path d="M 210,248 L 246,230 L 284,248 L 246,266 Z" fill="var(--lavender-top)" stroke="var(--border-strong)" stroke-width="1.7" stroke-linejoin="round"/>
+            <path d="M 210,248 L 246,266 L 246,296 L 210,278 Z" fill="var(--lavender-left)" stroke="var(--border-strong)" stroke-width="1.7" stroke-linejoin="round"/>
+            <path d="M 284,248 L 246,266 L 246,296 L 284,278 Z" fill="var(--lavender-right)" stroke="var(--border-strong)" stroke-width="1.7" stroke-linejoin="round"/>
+            <!-- Live Analog Pressure Gauge Dial -->
+            <circle cx="246" cy="212" r="20" fill="var(--elevated)" stroke="var(--border-strong)" stroke-width="1.8"/>
+            <circle cx="246" cy="212" r="15" fill="none" stroke="var(--border)" stroke-width="1.4" stroke-dasharray="4 3"/>
+            <g transform="translate(246, 212) rotate(${gaugeAngle.toFixed(0)})">
+              <line x1="0" y1="3" x2="0" y2="-13" stroke="var(--coral-ink)" stroke-width="2.2" stroke-linecap="round"/>
+            </g>
+            <circle cx="246" cy="212" r="2.8" fill="var(--ink)"/>
+            <text x="246" y="314" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="800" fill="var(--ink)">Vibration Pump</text>
+            ${pillBadge(246, 178, state.pressure.toFixed(1) + ' BAR', state.pressure > 10 ? 'coral-bg' : 'lavender-bg', state.pressure > 10 ? 'coral-ink' : 'lavender-ink')}
+          </g>
+
+          <!-- 3. PID BRASS BOILER & GLOWING 1200W COIL -->
+          <g>
+            <path d="M 302,102 L 302,166 A 40,14 0 0 0 382,166 L 382,102 Z" fill="url(#brassG)" stroke="var(--border-strong)" stroke-width="1.8"/>
+            <ellipse cx="342" cy="102" rx="40" ry="14" fill="var(--amber-top)" stroke="var(--border-strong)" stroke-width="1.8"/>
+            <!-- Internal Glowing Heating Coil -->
+            <path class="coil-glow" d="M 318,124 Q 342,134 366,124 M 318,140 Q 342,150 366,140 M 318,156 Q 342,166 366,156" fill="none" stroke="var(--coral-border)" stroke-width="4.5" stroke-linecap="round" filter="url(#glow)"/>
+            <text x="288" y="196" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="800" fill="var(--ink)">PID Brass Boiler</text>
+            ${pillBadge(342, 68, state.temp + '°C PID', 'coral-bg', 'coral-ink')}
+          </g>
+
+          <!-- 4. 58MM GROUP HEAD, PORTAFILTER & ESPRESSO PUCK -->
+          <g>
+            <!-- Brass Group Head -->
+            <path d="M 434,192 L 434,218 A 44,14 0 0 0 522,218 L 522,192 Z" fill="url(#steelG)" stroke="var(--border-strong)" stroke-width="1.7"/>
+            <ellipse cx="478" cy="192" rx="44" ry="14" fill="var(--steel-top)" stroke="var(--border-strong)" stroke-width="1.7"/>
+            <!-- Portafilter Wooden Handle -->
+            <path d="M 520,214 L 584,230 L 580,242 L 516,226 Z" fill="var(--espresso-dark)" stroke="var(--border-strong)" stroke-width="1.6" stroke-linejoin="round"/>
+            <!-- Cutaway Coffee Puck inside Basket -->
+            <path d="M 440,220 L 440,242 A 38,12 0 0 0 516,242 L 516,220 Z" fill="var(--espresso-dark)" stroke="var(--border-strong)" stroke-width="1.7"/>
+            <ellipse cx="478" cy="220" rx="38" ry="12" fill="var(--crema-gold)" opacity="0.55" stroke="var(--border-strong)" stroke-width="1.4"/>
+            ${state.channel ? `<path d="M 468,214 L 474,230 L 466,248" fill="none" stroke="var(--sky-top)" stroke-width="3" stroke-linecap="round"/>` : ''}
+            <!-- Dual Espresso Pour Streams -->
+            <line class="pour-flow" x1="471" y1="252" x2="471" y2="306" stroke="var(--crema-gold)" stroke-width="${state.channel ? '4.2' : '3.2'}" stroke-linecap="round"/>
+            <line class="pour-flow" x1="485" y1="252" x2="485" y2="306" stroke="var(--espresso-dark)" stroke-width="2.6" stroke-linecap="round"/>
+
+            <!-- Ceramic Demitasse Espresso Cup + Rising Espresso & Crema -->
+            <path d="M 448,294 L 454,336 A 24,8 0 0 0 502,336 L 508,294 Z" fill="var(--elevated)" stroke="var(--border-strong)" stroke-width="1.8"/>
+            <path d="M 507,302 Q 524,302 522,318 Q 520,330 503,328" fill="none" stroke="var(--border-strong)" stroke-width="3.2" stroke-linecap="round"/>
+            ${cupLiquidH > 2 ? `
+              <path d="M 453,${335 - cupLiquidH} L 455,335 A 23,7 0 0 0 501,335 L 503,${335 - cupLiquidH} Z" fill="var(--espresso-dark)"/>
+              <ellipse cx="478" cy="${335 - cupLiquidH}" rx="25" ry="6.5" fill="var(--crema-gold)" stroke="var(--espresso-dark)" stroke-width="1.1"/>
+            ` : ''}
+            <ellipse cx="478" cy="294" rx="30" ry="8" fill="none" stroke="var(--border-strong)" stroke-width="1.7"/>
+            <text x="478" y="362" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="800" fill="var(--ink)">58mm Portafilter &amp; Cup</text>
+            ${pillBadge(548, 168, phys.flow.toFixed(1) + ' mL/s', phys.profileCls === 'ok' ? 'sage-bg' : (phys.profileCls === 'warn' ? 'amber-bg' : 'coral-bg'), phys.profileCls === 'ok' ? 'sage-ink' : (phys.profileCls === 'warn' ? 'amber-ink' : 'coral-ink'))}
+          </g>
+
+          <!-- 5. STAINLESS MILK PITCHER & DRY STEAM MICROFOAM -->
+          <g opacity="${state.steam ? '1' : '0.45'}">
+            <path d="M 594,252 L 588,330 A 34,11 0 0 0 656,330 L 650,252 Z" fill="url(#steelG)" stroke="var(--border-strong)" stroke-width="1.8"/>
+            <ellipse cx="622" cy="252" rx="28" ry="9" fill="var(--elevated)" stroke="var(--border-strong)" stroke-width="1.6"/>
+            <path d="M 650,264 Q 674,268 670,298 Q 668,314 654,312" fill="none" stroke="var(--border-strong)" stroke-width="3.4" stroke-linecap="round"/>
+            ${state.steam ? `
+              <g class="steam-1"><circle cx="614" cy="240" r="8" fill="var(--sage-top)" stroke="var(--border-strong)" stroke-width="1.2"/></g>
+              <g class="steam-2"><circle cx="628" cy="236" r="10" fill="var(--elevated)" stroke="var(--border-strong)" stroke-width="1.2"/></g>
+              <g class="steam-3"><circle cx="638" cy="244" r="7" fill="var(--sage-top)" stroke="var(--border-strong)" stroke-width="1.2"/></g>
+            ` : ''}
+            <text x="622" y="360" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="800" fill="var(--ink)">Steam &amp; Pitcher</text>
+            ${pillBadge(654, 212, state.steam ? '130°C STEAM' : 'VALVE SHUT', state.steam ? 'sage-bg' : 'card', state.steam ? 'sage-ink' : 'muted')}
+          </g>
+
+          ${packets('pCold', 'sky-right', 3)}
+          ${packets('pPump', 'lavender-right', 3)}
+          ${packets('pHot', 'coral-right', 3)}
+          ${state.steam ? packets('pSteam', 'sage-right', 3) : ''}
+        </svg>`;
+      }
+
+      /* SEAMLESS 0%-100% ASSEMBLED-TO-EXPLODED 2.5D ESPRESSO MACHINE */
+      function buildExplodedSvg() {
+        const amt = state.explodeAmt / 100;
+        const cx = +(355 - 105 * Math.min(1, amt * 1.4)).toFixed(1);
+        const pauseCls = state.paused ? 'iso-paused' : '';
+
+        // Exact assembled Y positions so the machine closes into one solid espresso machine at 0%
+        const aY = [120, 152, 184, 214, 266];
+        const eY = [58, 124, 190, 256, 326];
+        const posY = i => +(aY[i] + (eY[i] - aY[i]) * amt).toFixed(1);
+
+        const topY = posY(0);
+        const botY = posY(4);
+        const guideOp = (amt <= 0.05 ? 0 : Math.min(0.85, amt)).toFixed(2);
+
+        function drawLayer(i, y) {
+          if (i === 0) {
+            // Top Stainless Cup Warmer Deck + Rear Water Tank Lid
+            return `
+              <polygon points="${cx - 72},${y} ${cx + 72},${y} ${cx + 58},${y - 20} ${cx - 58},${y - 20}" fill="var(--steel-top)" stroke="var(--border-strong)" stroke-width="1.8" stroke-linejoin="round"/>
+              <rect x="${cx - 72}" y="${y}" width="144" height="18" rx="3" fill="var(--steel-left)" stroke="var(--border-strong)" stroke-width="1.8"/>
+              <!-- Pre-warming Cups on Top -->
+              <rect x="${cx - 46}" y="${y - 26}" width="18" height="14" rx="3" fill="var(--elevated)" stroke="var(--border-strong)" stroke-width="1.4"/>
+              <rect x="${cx - 22}" y="${y - 26}" width="18" height="14" rx="3" fill="var(--amber-bg)" stroke="var(--border-strong)" stroke-width="1.4"/>
+              <!-- Translucent Water Tank Window -->
+              <rect x="${cx + 12}" y="${y - 16}" width="40" height="14" rx="3" fill="url(#waterG)" stroke="var(--border-strong)" stroke-width="1.3"/>`;
+          }
+          if (i === 1) {
+            // PID Brass Boiler + Front Gauge Faceplate
+            return `
+              <rect x="${cx - 68}" y="${y - 14}" width="136" height="44" rx="4" fill="var(--elevated)" stroke="var(--border-strong)" stroke-width="1.8"/>
+              <ellipse cx="${cx - 24}" cy="${y + 8}" rx="20" ry="12" fill="url(#brassG)" stroke="var(--border-strong)" stroke-width="1.5"/>
+              <circle cx="${cx + 26}" cy="${y + 8}" r="14" fill="var(--panel)" stroke="var(--border-strong)" stroke-width="1.6"/>
+              <line x1="${cx + 26}" y1="${y + 8}" x2="${cx + 34}" y2="${y + 1}" stroke="var(--coral-ink)" stroke-width="2" stroke-linecap="round"/>
+              <circle cx="${cx + 26}" cy="${y + 8}" r="2.2" fill="var(--ink)"/>`;
+          }
+          if (i === 2) {
+            // Internal 9-Bar Vibration Pump & OPV Valve (Housed inside chassis at 0%)
+            return `
+              <rect x="${cx - 56}" y="${y - 12}" width="112" height="32" rx="6" fill="var(--lavender-bg)" stroke="var(--border-strong)" stroke-width="1.7"/>
+              <rect x="${cx - 38}" y="${y - 4}" width="44" height="16" rx="4" fill="var(--lavender-right)" stroke="var(--border-strong)" stroke-width="1.4"/>
+              <circle cx="${cx + 26}" cy="${y + 4}" r="9" fill="var(--amber-top)" stroke="var(--border-strong)" stroke-width="1.4"/>`;
+          }
+          if (i === 3) {
+            // 58mm Brass Group Head + Portafilter & Handle
+            return `
+              <rect x="${cx - 68}" y="${y - 16}" width="136" height="24" rx="3" fill="var(--steel-left)" stroke="var(--border-strong)" stroke-width="1.7"/>
+              <path d="M ${cx - 26},${y + 8} L ${cx - 26},${y + 24} A 26,8 0 0 0 ${cx + 26},${y + 24} L ${cx + 26},${y + 8} Z" fill="var(--amber-left)" stroke="var(--border-strong)" stroke-width="1.7"/>
+              <path d="M ${cx + 24},${y + 14} L ${cx + 88},${y + 24} L ${cx + 84},${y + 34} L ${cx + 22},${y + 23} Z" fill="var(--espresso-dark)" stroke="var(--border-strong)" stroke-width="1.5" stroke-linejoin="round"/>
+              <path d="M ${cx - 48},${y + 8} L ${cx - 62},${y + 38}" stroke="var(--border-strong)" stroke-width="4" stroke-linecap="round"/>`;
+          }
+          // Bottom Stainless Drip Tray + Espresso Cup Stage
+          return `
+            <polygon points="${cx - 76},${y} ${cx + 76},${y} ${cx + 68},${y - 14} ${cx - 68},${y - 14}" fill="var(--steel-top)" stroke="var(--border-strong)" stroke-width="1.7" stroke-linejoin="round"/>
+            <rect x="${cx - 76}" y="${y}" width="152" height="22" rx="4" fill="var(--steel-right)" stroke="var(--border-strong)" stroke-width="1.8"/>
+            <!-- Grate Slots -->
+            <line x1="${cx - 46}" y1="${y - 7}" x2="${cx + 46}" y2="${y - 7}" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="7 5"/>
+            <!-- Ceramic Cup Resting on Tray -->
+            <path d="M ${cx - 14},${y - 26} L ${cx - 11},${y - 8} A 11,4 0 0 0 ${cx + 11},${y - 8} L ${cx + 14},${y - 26} Z" fill="var(--elevated)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <ellipse cx="${cx}" cy="${y - 26}" rx="14" ry="4" fill="var(--crema-gold)" stroke="var(--border-strong)" stroke-width="1.4"/>`;
+        }
+
+        let layersMarkup = '';
+        for (let i = 4; i >= 0; i--) {
+          const lay = EXPLODE_LAYERS[i];
+          const y = posY(i);
+          const isSel = state.selectedLayer === i;
+          const isDim = state.selectedLayer !== null && !isSel;
+          let op = (i === 2) ? Math.max(0, Math.min(1, (amt - 0.05) / 0.25)) : 1;
+          if (isDim) op *= 0.3;
+
+          const labelX = 406;
+          const callout = amt > 0.22 ? `
+            <line x1="${cx + 88}" y1="${y + 4}" x2="${labelX - 10}" y2="${y + 4}" stroke="${isSel ? 'var(--border-strong)' : 'var(--muted)'}" stroke-width="${isSel ? '2' : '1.2'}" stroke-dasharray="3 3"/>
+            <circle cx="${cx + 88}" cy="${y + 4}" r="3.2" fill="var(--${lay.accent}-right)" stroke="var(--border-strong)" stroke-width="1.2"/>
+            <rect x="${labelX - 6}" y="${y - 15}" width="308" height="38" rx="8" fill="${isSel ? 'var(--sage-bg)' : 'var(--elevated)'}" stroke="var(--border-strong)" stroke-width="${isSel ? '1.8' : '1.2'}"/>
+            <text x="${labelX + 4}" y="${y - 1}" font-family="var(--font-mono)" font-size="11" font-weight="800" fill="var(--ink)">${i + 1}. ${lay.name}</text>
+            <text x="${labelX + 4}" y="${y + 14}" font-family="var(--font-mono)" font-size="9.5" fill="var(--muted)">↳ ${lay.conn}</text>
+          ` : '';
+
+          const bolt = (i < 4 && amt > 0.35) ? `<circle cx="${cx}" cy="${+((y + posY(i + 1)) / 2).toFixed(1)}" r="3.5" fill="var(--amber-top)" stroke="var(--border-strong)" stroke-width="1.3"/>` : '';
+          layersMarkup += `<g class="explode-layer" style="opacity:${op.toFixed(2)}" data-layer="${i}">${bolt}${drawLayer(i, y)}${callout}</g>`;
+        }
+
+        const caption = amt <= 0.15 ? `<text x="${cx}" y="${botY + 54}" text-anchor="middle" font-family="var(--font-mono)" font-size="11.5" font-weight="700" fill="var(--ink-2)">Assembled Espresso Machine — drag Explode slider to open chassis</text>` : '';
+
+        return `<svg class="${pauseCls}" viewBox="0 0 720 390" xmlns="http://www.w3.org/2000/svg">
+          ${svgDefs()}
+          <line x1="${cx}" y1="${topY - 22}" x2="${cx}" y2="${botY + 24}" stroke="var(--border-strong)" stroke-width="1.6" stroke-dasharray="5 5" opacity="${guideOp}" class="dash-flow"/>
+          <ellipse cx="${cx}" cy="${botY + 30}" rx="94" ry="18" fill="var(--ink)" opacity="0.1"/>
+          ${layersMarkup}
+          ${caption}
+          ${pillBadge(96, 28, amt > 0.5 ? 'EXPLODED ' + state.explodeAmt + '%' : 'ASSEMBLED ' + state.explodeAmt + '%', amt > 0.5 ? 'lavender-bg' : 'sage-bg', amt > 0.5 ? 'lavender-ink' : 'sage-ink')}
+          <text x="96" y="54" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" fill="var(--muted)">Click any layer to inspect</text>
+        </svg>`;
+      }
+
+      /* RENDERING */
+      function renderAll() {
+        const phys = computePhysics();
+        document.getElementById('lblPressure').textContent = state.pressure.toFixed(1) + ' bar';
+        document.getElementById('lblTemp').textContent = state.temp + ' °C';
+        document.getElementById('lblGrind').textContent = `${phys.grindLabel} (${phys.grindMicrons} µm)`;
+        document.getElementById('lblDose').textContent = state.dose + ' g';
+        document.getElementById('activePresetBadge').textContent = state.presetName;
+        document.getElementById('ratioPill').textContent = `1 : ${(phys.targetYield / state.dose).toFixed(1)}`;
+        document.getElementById('shotStatePill').textContent = state.mode === 'explode' ? 'EXPLODED 3D' : (state.steam ? 'BREW + STEAM' : 'BREWING');
+
+        document.getElementById('steamBtn').textContent = `☁ Steam Wand: ${state.steam ? 'ON' : 'OFF'}`;
+        document.getElementById('steamBtn').className = `btn btn--sm ${state.steam ? 'btn--primary' : 'btn--sky'}`;
+        document.getElementById('channelBtn').textContent = state.channel ? '✓ Fix Puck Crack' : '⚠ Channeling Fault';
+        document.getElementById('channelBtn').className = `btn btn--sm ${state.channel ? 'btn--coral' : ''}`;
+
+        const tc = document.getElementById('tasteCallout');
+        tc.className = 'callout ' + phys.calloutCls;
+        document.getElementById('tasteTitle').textContent = phys.title;
+        document.getElementById('tasteBody').textContent = phys.body;
+
+        document.getElementById('metricsStrip').innerHTML = [
+          { label: 'BREW PRESSURE', val: state.pressure.toFixed(1) + ' bar', cls: state.pressure > 10 ? 'danger' : 'info' },
+          { label: 'BOILER TEMP', val: state.temp + ' °C', cls: state.temp >= 95 ? 'warn' : 'ok' },
+          { label: 'EXTRACTION', val: phys.ey.toFixed(1) + ' %', cls: phys.profileCls },
+          { label: 'TASTE PROFILE', val: phys.profile, cls: phys.profileCls }
+        ].map(m => `<div class="metric-card"><div class="metric-label">${m.label}</div><div class="metric-val ${m.cls}">${m.val}</div></div>`).join('');
+
+        // Context toolbar controls
+        const ctx = document.getElementById('contextControls');
+        const infoBar = document.getElementById('explodeInfoBar');
+        const vp = document.getElementById('isoViewport');
+        const expBtn = document.getElementById('explodeToggleBtn');
+
+        if (state.mode === 'explode') {
+          expBtn.textContent = '⊟ Live Brew View';
+          expBtn.className = 'btn btn--sm btn--primary';
+          ctx.innerHTML = `
+            <label class="slider-pill">Explode <strong>${state.explodeAmt}%</strong>
+              <input type="range" min="0" max="100" step="5" value="${state.explodeAmt}" id="cExpSlider"/>
+            </label>
+            <button class="btn btn--sm" id="cExpSnap">${state.explodeAmt > 50 ? 'Assemble (0%)' : 'Explode (100%)'}</button>
+          `;
+          document.getElementById('cExpSlider').addEventListener('input', e => { state.explodeAmt = +e.target.value; renderAll(); });
+          document.getElementById('cExpSnap').addEventListener('click', () => { state.explodeAmt = state.explodeAmt > 50 ? 0 : 100; renderAll(); });
+
+          vp.innerHTML = buildExplodedSvg();
+          const sel = state.selectedLayer !== null ? EXPLODE_LAYERS[state.selectedLayer] : null;
+          infoBar.classList.remove('hidden');
+          infoBar.innerHTML = sel
+            ? `<span><strong>Layer ${state.selectedLayer + 1}: ${sel.name}</strong> — ${sel.detail}</span><button class="btn btn--sm" id="clrLayBtn">Show All</button>`
+            : `<span><strong>5-Layer Espresso Chassis:</strong> Click any layer to inspect its hydraulic or thermal connection, or scrub 0%–100%.</span>`;
+          vp.querySelectorAll('[data-layer]').forEach(el => {
+            el.addEventListener('click', () => {
+              const i = +el.getAttribute('data-layer');
+              state.selectedLayer = state.selectedLayer === i ? null : i;
+              renderAll();
+            });
+          });
+          const clr = document.getElementById('clrLayBtn');
+          if (clr) clr.addEventListener('click', () => { state.selectedLayer = null; renderAll(); });
+        } else {
+          expBtn.textContent = '⊞ Explode 3D';
+          expBtn.className = 'btn btn--sm btn--sky';
+          ctx.innerHTML = `<span style="font-family:var(--font-mono);font-size:11px;color:var(--muted);">Target Yield: <strong>${Math.round(phys.targetYield)} g</strong> in ~${phys.shotDuration}s</span>`;
+          infoBar.classList.add('hidden');
+          vp.innerHTML = buildLiveSvg(phys);
+        }
+
+        renderInspector(phys);
+      }
+
+      function renderInspector(phys) {
+        const body = document.getElementById('inspectorBody');
+        if (state.inspTab === 'parts') {
+          body.innerHTML = HARDWARE_PARTS.map(p => `<div class="part-row"><div class="part-name">${p.name}</div><div class="part-desc">${p.desc}</div></div>`).join('');
+        } else if (state.inspTab === 'physics') {
+          body.innerHTML = `
+            <div class="part-row"><div class="part-name">Darcy's Law Flow Rate</div><div class="part-desc">Flow (${phys.flow.toFixed(2)} mL/s) rises with pump pressure (${state.pressure} bar) and drops sharply as grind fineness (${phys.grindMicrons} µm) tightens puck permeability.</div></div>
+            <div class="part-row"><div class="part-name">Crema Emulsion (CO₂)</div><div class="part-desc">9-bar pressure forces dissolved CO₂ and coffee lipids into microscopic bubbles that expand into golden crema at atmospheric pressure.</div></div>
+            <div class="part-row"><div class="part-name">Extraction Yield Target</div><div class="part-desc">Sweet spot sits between 19% and 22% dissolved coffee solids. Current model: <strong>${phys.ey.toFixed(1)}%</strong>.</div></div>
+          `;
+        } else {
+          body.innerHTML = `
+            <div class="part-row"><div class="part-name">Acidity &amp; Brightness</div><div class="part-desc">${phys.ey < 19 ? 'High / Sharp (fast extraction pulls organic acids first)' : 'Balanced &amp; Juicy'}</div></div>
+            <div class="part-row"><div class="part-name">Sweetness &amp; Body</div><div class="part-desc">${phys.profileCls === 'ok' ? 'Rich caramel, syrupy crema mouthfeel' : (state.channel ? 'Hollow &amp; uneven due to channeling' : 'Muted by roast/extraction imbalance')}</div></div>
+            <div class="part-row"><div class="part-name">Milk Texture</div><div class="part-desc">${state.steam ? '130°C steam wand actively stretching velvety microfoam (60°C ideal).' : 'Steam wand closed — pure espresso shot.'}</div></div>
+          `;
+        }
+      }
+
+      function loadPreset(p) {
+        state.pressure = p.pressure;
+        state.temp = p.temp;
+        state.grind = p.grind;
+        state.dose = p.dose;
+        state.steam = p.steam;
+        state.channel = p.channel;
+        state.presetName = p.name;
+        state.shotSec = 0;
+        document.getElementById('inPressure').value = p.pressure;
+        document.getElementById('inTemp').value = p.temp;
+        document.getElementById('inGrind').value = p.grind;
+        document.getElementById('inDose').value = p.dose;
+        setMode('lab');
+        renderAll();
+      }
+
+      function renderPresetsAndRecipes() {
+        document.getElementById('presetChips').innerHTML = PRESETS.map(p => `
+          <button class="btn btn--sm ${p.channel ? 'btn--coral' : (p.name === state.presetName ? 'btn--primary' : '')}" data-preset="${p.id}">${p.name} · ${p.tag}</button>
+        `).join('');
+        document.querySelectorAll('[data-preset]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const p = PRESETS.find(x => x.id === btn.getAttribute('data-preset'));
+            if (p) loadPreset(p);
+          });
+        });
+
+        document.getElementById('recipeGrid').innerHTML = PRESETS.map(p => `
+          <div class="recipe-card">
+            <h3><span>${p.name}</span><span class="pill ${p.channel ? 'pill--coral' : 'pill--amber'}">${p.tag}</span></h3>
+            <div style="font-size:12.5px;color:var(--ink-2);">${p.desc}</div>
+            <div style="font-family:var(--font-mono);font-size:11px;color:var(--muted);">${p.pressure} bar · ${p.temp}°C · ${p.dose}g dose · Grind #${p.grind}</div>
+            <button class="btn btn--sm btn--primary" style="margin-top:auto;" data-load-rec="${p.id}">Load into Brew Lab →</button>
+          </div>
+        `).join('');
+        document.querySelectorAll('[data-load-rec]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const p = PRESETS.find(x => x.id === btn.getAttribute('data-load-rec'));
+            if (p) loadPreset(p);
+          });
+        });
+      }
+
+      let expRaf = null;
+      function setMode(mode) {
+        state.mode = mode;
+        document.querySelectorAll('.mode-tab').forEach(t => t.classList.toggle('active', t.getAttribute('data-mode') === mode));
+        document.getElementById('labWorkspace').classList.toggle('hidden', mode === 'recipes');
+        document.getElementById('recipesView').classList.toggle('hidden', mode !== 'recipes');
+        if (mode === 'explode') {
+          cancelAnimationFrame(expRaf);
+          state.explodeAmt = 0;
+          state.selectedLayer = null;
+          const t0 = performance.now();
+          function stepExp(now) {
+            const p = Math.min(1, (now - t0) / 520);
+            state.explodeAmt = Math.round((1 - Math.pow(1 - p, 3)) * 100);
+            renderAll();
+            if (p < 1 && state.mode === 'explode') expRaf = requestAnimationFrame(stepExp);
+          }
+          expRaf = requestAnimationFrame(stepExp);
+        } else {
+          renderAll();
+        }
+      }
+
+      /* CONTINUOUS PACKET & SHOT TIMER LOOP */
+      let animT = 0;
+      let lastTs = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTs) / 1000);
+        lastTs = now;
+        if (!state.paused && state.mode === 'lab') {
+          const phys = computePhysics();
+          animT = (animT + dt * 0.45 * state.speed * (state.pressure / 9)) % 1;
+          state.shotSec = (state.shotSec + dt * state.speed * 2.2) % (phys.shotDuration + 3);
+          document.getElementById('shotTimerPill').textContent = state.shotSec.toFixed(1) + ' s';
+
+          const vp = document.getElementById('isoViewport');
+          if (vp) {
+            vp.querySelectorAll('[data-path]').forEach(el => {
+              const path = document.getElementById(el.getAttribute('data-path'));
+              if (path && path.getTotalLength) {
+                const off = parseFloat(el.getAttribute('data-offset') || '0');
+                const pt = path.getPointAtLength(((animT + off) % 1) * path.getTotalLength());
+                el.setAttribute('transform', `translate(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)})`);
+              }
+            });
+          }
+        }
+        requestAnimationFrame(loop);
+      }
+
+      /* CTRL+K SEARCH MODAL */
+      const searchModal = document.getElementById('searchModal');
+      const searchInput = document.getElementById('searchInput');
+      const searchResults = document.getElementById('searchResults');
+      const searchItems = [
+        ...PRESETS.map(p => ({ label: `Preset: ${p.name}`, meta: p.tag, run: () => loadPreset(p) })),
+        { label: 'View: Explode 3D Machine Cutaway', meta: '0%–100%', run: () => setMode('explode') },
+        { label: 'View: Barista Recipes', meta: '6 profiles', run: () => setMode('recipes') }
+      ];
+      let sIdx = 0, sFiltered = searchItems;
+
+      function renderSearch(q) {
+        const t = q.trim().toLowerCase();
+        sFiltered = searchItems.filter(x => !t || (x.label + ' ' + x.meta).toLowerCase().includes(t));
+        if (sIdx >= sFiltered.length) sIdx = 0;
+        searchResults.innerHTML = sFiltered.map((x, i) => `
+          <button class="search-row ${i === sIdx ? 'focused' : ''}" data-si="${i}">
+            <span>${x.label}</span><span style="opacity:0.7;">${x.meta} ↵</span>
+          </button>
+        `).join('');
+        searchResults.querySelectorAll('[data-si]').forEach(b => {
+          b.addEventListener('click', () => { sFiltered[+b.getAttribute('data-si')].run(); searchModal.classList.add('hidden'); });
+        });
+      }
+
+      /* EVENTS */
+      document.querySelectorAll('.mode-tab').forEach(b => b.addEventListener('click', () => setMode(b.getAttribute('data-mode'))));
+      document.getElementById('backToLabBtn').addEventListener('click', () => setMode('lab'));
+      document.getElementById('explodeToggleBtn').addEventListener('click', () => setMode(state.mode === 'explode' ? 'lab' : 'explode'));
+
+      document.getElementById('inPressure').addEventListener('input', e => { state.pressure = +e.target.value; state.presetName = 'Custom Dial-In'; renderAll(); });
+      document.getElementById('inTemp').addEventListener('input', e => { state.temp = +e.target.value; state.presetName = 'Custom Dial-In'; renderAll(); });
+      document.getElementById('inGrind').addEventListener('input', e => { state.grind = +e.target.value; state.presetName = 'Custom Dial-In'; renderAll(); });
+      document.getElementById('inDose').addEventListener('input', e => { state.dose = +e.target.value; state.presetName = 'Custom Dial-In'; renderAll(); });
+      document.getElementById('steamBtn').addEventListener('click', () => { state.steam = !state.steam; renderAll(); });
+      document.getElementById('channelBtn').addEventListener('click', () => { state.channel = !state.channel; renderAll(); });
+
+      document.getElementById('pauseBtn').addEventListener('click', () => {
+        state.paused = !state.paused;
+        document.getElementById('pauseBtn').textContent = state.paused ? '▶ Play' : '⏸ Pause';
+        const svgEl = document.querySelector('#isoViewport svg');
+        if (svgEl) svgEl.classList.toggle('iso-paused', state.paused);
+      });
+      document.getElementById('replayBtn').addEventListener('click', () => {
+        state.shotSec = 0; animT = 0; state.paused = false;
+        document.getElementById('pauseBtn').textContent = '⏸ Pause';
+        renderAll();
+      });
+      const speeds = [0.5, 1.0, 1.5];
+      document.getElementById('speedBtn').addEventListener('click', () => {
+        state.speed = speeds[(speeds.indexOf(state.speed) + 1) % speeds.length];
+        document.getElementById('speedBtn').textContent = state.speed.toFixed(1) + '×';
+      });
+
+      document.querySelectorAll('.insp-tab').forEach(t => {
+        t.addEventListener('click', () => {
+          document.querySelectorAll('.insp-tab').forEach(x => x.classList.remove('active'));
+          t.classList.add('active');
+          state.inspTab = t.getAttribute('data-insp');
+          renderInspector(computePhysics());
+        });
+      });
+
+      document.getElementById('themeToggle').addEventListener('click', () => {
+        state.theme = state.theme === 'light' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', state.theme);
+        document.getElementById('themeIcon').textContent = state.theme === 'light' ? '☾' : '☀';
+        saveTheme();
+      });
+
+      document.getElementById('openSearchBtn').addEventListener('click', () => {
+        searchModal.classList.remove('hidden'); searchInput.value = ''; sIdx = 0; renderSearch('');
+        setTimeout(() => searchInput.focus(), 20);
+      });
+      searchModal.addEventListener('click', e => { if (e.target === searchModal) searchModal.classList.add('hidden'); });
+      searchInput.addEventListener('input', e => { sIdx = 0; renderSearch(e.target.value); });
+
+      document.addEventListener('keydown', e => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); document.getElementById('openSearchBtn').click(); return; }
+        if (!searchModal.classList.contains('hidden')) {
+          if (e.key === 'Escape') searchModal.classList.add('hidden');
+          else if (e.key === 'ArrowDown') { e.preventDefault(); sIdx = (sIdx + 1) % Math.max(1, sFiltered.length); renderSearch(searchInput.value); }
+          else if (e.key === 'ArrowUp') { e.preventDefault(); sIdx = (sIdx - 1 + Math.max(1, sFiltered.length)) % Math.max(1, sFiltered.length); renderSearch(searchInput.value); }
+          else if (e.key === 'Enter' && sFiltered[sIdx]) { sFiltered[sIdx].run(); searchModal.classList.add('hidden'); }
+          return;
+        }
+        const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea') return;
+        if (e.code === 'Space') { e.preventDefault(); document.getElementById('pauseBtn').click(); }
+        else if (e.key.toLowerCase() === 'r') { e.preventDefault(); document.getElementById('replayBtn').click(); }
+      });
+
+      document.documentElement.setAttribute('data-theme', state.theme);
+      document.getElementById('themeIcon').textContent = state.theme === 'light' ? '☾' : '☀';
+      renderPresetsAndRecipes();
+      renderAll();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
